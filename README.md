@@ -46,7 +46,7 @@ dsh-liuyao-plugin/
    pip install lunar-python lunarcalendar arrow jinja2
    ```
 
-   本插件已经**捆绑**了 najia 排盘模块，**不需要**额外的 `Deepseek-Web 9` 源码目录。
+   本插件已经**捆绑**了 najia 排盘模块。
 
 ---
 
