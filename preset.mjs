@@ -93,6 +93,8 @@ export function buildOfficialPresetBlock(sourceDir) {
   let comp = ''
   if (fs.existsSync(compPath)) {
     comp = fs.readFileSync(compPath, 'utf8')
+    // 官方 dsh-persona 用 prefix（必填）+ suffix（可选），社区 agent.cordis.yml 用 text
+    comp = comp.replace(/(\n\s*-\s*id:\s*persona\b[\s\S]*?\n\s{4})text:\s*>\-/, '$1prefix: >-')
     comp = comp.replace(/^(\s*name:\s*)\.\/liuyao-tool\.mjs\s*$/gm, '$1dsh-liuyao-plugin/liuyao-tool.mjs')
   }
   let name = '六爻起卦助手'
