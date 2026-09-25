@@ -88,14 +88,18 @@ function copyTree(src, dst) {
  * 相对路径 name 改为包路径（官方 profile 从 node_modules 解析）。
  */
 export function buildOfficialPresetBlock(sourceDir) {
+  const tplPath = path.join(sourceDir, 'agent-preset', 'standard-official.patch.yml')
   const compPath = path.join(sourceDir, 'agent-preset', 'agent.cordis.yml')
   const metaPath = path.join(sourceDir, 'agent-preset', 'preset.yml')
-  let comp = ''
+  // 官方预设以「官方 standard 模板」为底（0.1.7 结构：workflow-ptc / command-goal / present / tool-plugin-manager …），
+  // 只叠加六爻：persona prefix 换成六爻提示词、插入 tool-liuyao。
+  let tpl = fs.readFileSync(tplPath, 'utf8')
+  // 从社区 agent.cordis.yml 提取六爻 persona 提示词（text 折叠块 → 官方 prefix 折叠块）
+  let personaText = ''
   if (fs.existsSync(compPath)) {
-    comp = fs.readFileSync(compPath, 'utf8')
-    // 官方 dsh-persona 用 prefix（必填）+ suffix（可选），社区 agent.cordis.yml 用 text
-    comp = comp.replace(/(\n\s*-\s*id:\s*persona\b[\s\S]*?\n\s{4})text:\s*>\-/, '$1prefix: >-')
-    comp = comp.replace(/^(\s*name:\s*)\.\/liuyao-tool\.mjs\s*$/gm, '$1dsh-liuyao-plugin/liuyao-tool.mjs')
+    const comp = fs.readFileSync(compPath, 'utf8')
+    const m = comp.match(/id: persona[\s\S]*?text: >-\n((?:\s+.+\n?)*)/)
+    if (m) personaText = m[1].split('\n').map(l => l.replace(/^ {6}/, '')).join('\n').trim()
   }
   let name = '六爻起卦助手'
   let desc = '在标准编码 Agent 全部能力之上，增加六爻起卦（纳甲筮法）排盘工具与专业解卦提示词，支持当前时间 / 指定时间 / 指定卦象三种起卦方式。'
@@ -106,23 +110,24 @@ export function buildOfficialPresetBlock(sourceDir) {
     if (mName) name = mName[1]
     if (mDesc) desc = mDesc[1]
   }
-  const block = [
-    '',
-    '# 六爻起卦助手（dsh-liuyao-plugin）— 自动注册的 agent 预设行',
-    '- insert:',
-    `    - id: ${OFFICIAL_PRESET_ROW}`,
-    '      name: "@deepseek-ai/dsh-agent-preset"',
-    '      config:',
-    `        id: ${PRESET_ID}`,
-    `        name: ${name}`,
-    `        description: ${desc}`,
-    '        order: 5',
-    '        plugins:',
-  ]
-  for (const line of comp.split('\n')) {
-    block.push(line.trim() === '' ? '' : '          ' + line)
-  }
-  return block.join('\n') + '\n'
+  // 重命名 preset 行 + 元数据
+  tpl = tpl
+    .replace('- id: preset-standard', `- id: ${OFFICIAL_PRESET_ROW}`)
+    .replace(/\n        id: standard/, `\n        id: ${PRESET_ID}`)
+    .replace(/\n        order: 1/, '\n        order: 5')
+    .replace('      config:\n', `      config:\n        name: ${name}\n        description: ${desc}\n`)
+  // persona：prefix 换六爻提示词（折叠块），suffix 保留 cwd 提示
+  const OLD_PREFIX = "              prefix: You are a coding agent powered by the {{model}} model."
+  const indent = '                '
+  const prefixBody = (personaText || 'You are a coding agent powered by the {{model}} model.').split('\n').map(l => indent + l).join('\n')
+  tpl = tpl.replace(OLD_PREFIX, '              prefix: >-\n' + prefixBody)
+  // 插入 tool-liuyao（包路径）
+  const AGENT_INST = "          - id: agent-instructions\n            name: '@deepseek-ai/dsh-agent-instructions'\n            config:\n              maxBytes: 65536"
+  const TOOL = "\n          - id: tool-liuyao\n            name: 'dsh-liuyao-plugin/liuyao-tool.mjs'"
+  if (!tpl.includes('id: tool-liuyao')) tpl = tpl.replace(AGENT_INST, AGENT_INST + TOOL)
+  // 注释头
+  tpl = tpl.replace(/^# Agent preset standard:[\s\S]*?\n- insert:/, '# 六爻起卦助手（dsh-liuyao-plugin）— 基于官方 standard 模板 + 六爻 tool/persona\n- insert:')
+  return tpl
 }
 
 /** 官方模式部署：把 preset 行追加到 $DSH_HOME/profiles/desktop/cordis.patch.yml（幂等） */
