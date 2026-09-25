@@ -1,8 +1,21 @@
 # 六爻起卦插件（DeepSeek Harness / DSH）
 
-一个用于 **DeepSeek Harness（DSH）** 的 agent 工具插件：把传统**六爻纳甲筮法**起卦排盘能力带给 AI agent。用户需要占测时，agent 会智能调用 `liuyao_qigua` 工具排出一个完整卦盘，然后在回答中完整展示卦盘，并依据六爻理论进行专业解卦分析。
+一个用于 **DeepSeek Harness（DSH）** 的**插件目录级**工具插件：把传统**六爻纳甲筮法**起卦排盘能力带给 AI agent。用户需要占测时，agent 会智能调用 `liuyao_qigua` 工具排出一个完整卦盘，然后在回答中完整展示卦盘，并依据六爻理论进行专业解卦分析。
 
 > 命理分析仅供决策参考，不构成绝对结论。
+
+---
+
+## ✨ 本版核心改进（v0.2.0）
+
+旧版只是一个 agent preset 目录，`agent.cordis.yml` 里**硬编码了本机绝对路径**的 `pythonPath`，换机器即失效，且需要手动 `pip install`。本版改为：
+
+| 能力 | 旧版 | 新版 |
+| --- | --- | --- |
+| 安装位置 | 手工塞进 `.agent-presets/` | **标准插件目录** `<harness>/plugins/dsh-liuyao-plugin/`（profile overlay 挂载，无需 pnpm/改 package.json） |
+| Python 环境 | 手动 `pip install` + 写死绝对路径 | **插件内部自包含**：自动在本目录创建 `.venv` + 安装依赖（官方 PyPI → 清华 → 阿里云 自动回退） |
+| agent 预设 | 手工复制 preset.yml / agent.cordis.yml | 插件加载时**自动部署**到 `.agent-presets/liuyao`（幂等），也可一键脚本部署 |
+| AI 自动配置 | 无 | **AI 读取本仓库后运行 `node setup.mjs` 即可**：环境 + 插件目录 + agent 预设全部自动就绪 |
 
 ---
 
@@ -19,19 +32,56 @@
 - **文本检查与修复**：对卦辞数据做了“网址 / BBCode / 乱码”清洗，并把原库缺失的两卦（恒、艮）补全为完整 64 卦。
 - **专业解卦提示词**：插件同时向 agent 注入 `liuyao:analysis` 提示词章节，指导 agent 取用神、看世应、看动爻、断月建日辰旺衰、判吉凶。
 
+---
+
+## 快速开始（AI / 用户通用，一条命令）
+
+在**本仓库根目录**运行：
+
+```bash
+node setup.mjs
+```
+
+脚本自动完成（默认目标：Windows 桌面版 `%APPDATA%\dsh-desktop\harness`，可用 `--harness` 指定）：
+
+1. 复制插件源码 → **插件目录** `<harness>/plugins/dsh-liuyao-plugin/`（非工作区；`.git/.venv/node_modules` 不复制）；
+2. 在插件目录内自动创建 `.venv` 并安装依赖（`requirements.txt`：lunar-python / lunarcalendar / arrow / jinja2，国内镜像自动回退）；
+3. 在 `<harness>/profiles/web/cordis.patch.yml` 追加挂载行（`../../plugins/dsh-liuyao-plugin/index.mjs`，`../` 相对路径为 DSH 原生支持，无需 pnpm）；
+4. 部署「六爻起卦助手」agent 预设到 `<harness>/.agent-presets/liuyao/` 并预热其 `.venv`。
+
+**然后完全退出并重启 DSH Desktop**，即可：
+
+- 任意会话直接说「帮我起一卦」——`liuyao_qigua` 是**全局工具**，所有 agent 可见；
+- 新建/切换会话时选择 **「六爻起卦助手」** 预设（带六爻 persona + 专业解卦指令）。
+
+其他参数：`--harness <path>` `--profile <name>` `--no-env` `--no-plugin` `--no-preset` `--force`；卸载：`node setup.mjs --uninstall`。
+
+### 插件加载后的自愈行为
+
+即使不运行 setup.mjs，只要插件被挂载（profile overlay / bundle 任一方式），`index.mjs` 加载时会自动：
+
+- 注册全局 `liuyao_qigua` 工具与 `liuyao:analysis` 提示词（全局守卫去重，与预设同时加载不冲突）；
+- 后台预热本目录 `.venv`（首次调用工具前自动建好）；
+- 幂等部署 agent 预设到 `.agent-presets/liuyao`。
+
+---
+
 ## 目录结构
 
 ```
 dsh-liuyao-plugin/
-├── liuyao-tool.mjs       # DSH 工具插件（注册 liuyao_qigua 工具 + 解卦提示词）
-├── liuyao.py             # 排盘封装脚本（被插件调用）
-├── guaci-fixed.json      # 修复后的 64 卦卦辞数据
-├── najia/                # 捆绑的 najia 排盘模块（含排盘模板 standard.tpl）
-│   ├── __init__.py
-│   ├── const.py
-│   ├── utils.py
-│   ├── najia.py
-│   └── data/standard.tpl
+├── index.mjs          # 插件入口（host-plane）：注册工具+提示词、预热环境、自动部署预设
+├── liuyao-tool.mjs    # 工具模块（preset 与插件共用；python 路径自动解析）
+├── env.mjs            # 自包含 Python 环境：找系统 Python → 建 .venv → 装依赖（镜像回退）
+├── preset.mjs         # agent 预设部署（幂等，保留已有 .venv）
+├── setup.mjs          # 一键自举：环境 + 插件目录安装 + profile 挂载 + 预设部署
+├── liuyao.py          # 排盘封装脚本（被工具调用）
+├── guaci-fixed.json   # 修复后的 64 卦卦辞数据
+├── requirements.txt   # Python 依赖清单
+├── najia/             # 捆绑的 najia 排盘模块（含排盘模板 standard.tpl）
+├── agent-preset/      # 内置 agent 预设（preset.yml + agent.cordis.yml，无绝对路径）
+├── cordis.patch.yml   # bundle 安装方式的挂载 patch
+├── package.json       # 插件清单（dsh.bundle.patch → cordis.patch.yml）
 └── README.md
 ```
 
@@ -39,72 +89,50 @@ dsh-liuyao-plugin/
 
 ## 环境要求
 
-1. **DeepSeek Harness（DSH）**，且能创建/编辑 agent preset。
-2. **Python 3.10+**（建议 3.11/3.12），并安装依赖：
-
-   ```bash
-   pip install lunar-python lunarcalendar arrow jinja2
-   ```
-
-   本插件已经**捆绑**了 najia 排盘模块。
+1. **DeepSeek Harness（DSH）** 桌面版（web profile）。
+2. **系统装有 Python 3.10+**（本插件会自动探测 `py -3.12/-3.11/-3.10`、`python3.x`、`python`，并在插件目录内建独立 `.venv`，**不污染系统环境**；找不到时可用插件 config 的 `pythonPath` 显式指定）。
 
 ---
 
-## 安装与配置
+## 手动安装（不跑脚本时的等价操作）
 
-### 1. 安装 Python 依赖
+### A. 插件目录方式（推荐）
 
-```bash
-pip install lunar-python lunarcalendar arrow jinja2
-```
+1. 把本仓库复制到 `<harness>/plugins/dsh-liuyao-plugin/`（`harness` 即 `%APPDATA%\dsh-desktop\harness`）；
+2. 在 `<harness>/profiles/web/cordis.patch.yml`（顶层 YAML 数组）末尾追加：
 
-### 2. 把插件放进一个 agent preset 目录
+   ```yaml
+   - insert:
+       - id: dsh-liuyao-plugin
+         name: ../../plugins/dsh-liuyao-plugin/index.mjs
+         config: {}
+   ```
 
-DSH 的用户 preset 位于 `${DSH_HOME:-$HOME/.dsh}/.agent-presets/<id>/`（Windows 桌面版通常为 `%APPDATA%\dsh-desktop\harness\.agent-presets\`）。
+3. 插件首次调用工具时自动建好 `.venv`；重启 DSH 生效。
 
-把本仓库整个目录复制进去，例如：
+### B. bundle 方式
 
-```
-<DSH_HOME>/.agent-presets/liuyao/
-├── liuyao-tool.mjs
-├── liuyao.py
-├── guaci-fixed.json
-└── najia/...
-```
+把本包放入 profile 的 `node_modules`（`pnpm add dsh-liuyao-plugin@link:<path>` 或手动 link），加入 `package.json` 的 `dsh.profile.bundles`，本包自带的 `cordis.patch.yml` 会挂载插件行。
 
-### 3. 在 `agent.cordis.yml` 中加入工具行
+### C. 只想要 agent 预设（不带全局工具）
 
-在该 preset 的 `agent.cordis.yml` 里加一行（`name` 用相对路径指向插件文件，相对本目录解析）：
+把 `agent-preset/preset.yml`、`agent-preset/agent.cordis.yml` 与工具文件（`liuyao-tool.mjs` / `liuyao.py` / `guaci-fixed.json` / `najia/` / `requirements.txt`）放进 `<harness>/.agent-presets/liuyao/`，工具行配置留空（python 自动解析）：
 
 ```yaml
 - id: tool-liuyao
   name: ./liuyao-tool.mjs
-  config:
-    pythonPath: python
-```
-
-- `pythonPath`：Python 可执行文件。默认 `python`（走 PATH）；如你的环境用别的解释器，改成绝对路径，例如 `D:\Anaconda\python.exe` 或 `/usr/bin/python3`。
-- 该行**不发布任何服务**，只消费主机的 `tools` 与 `systemPrompt` 注册表，因此无需放进 `isolate` 域，放在根层级即可。
-
-如果你还没有这个 preset，最快的做法是从 DSH 内置的 `standard`（标准模式）preset 复制一份，再在上面的 identity 区附近加入上面的 `tool-liuyao` 行。
-
-### 4. （可选）写 `preset.yml`
-
-```yaml
-name: 六爻起卦助手
-description: 在标准编码 Agent 能力之上，增加六爻起卦排盘与专业解卦能力。
+  config: {}
 ```
 
 ---
 
 ## 使用
 
-1. 新建/切换会话，选择上面配置的 preset（例如「六爻起卦助手」）。
-2. 直接对 agent 说，例如：
+1. 重启 DSH 后，直接对 agent 说，例如：
    - 「帮我测一下最近工作运势」（→ `current` 当前时间起卦）
    - 「用 2025 年 6 月 18 日 10 点起一卦，看这件事能不能成」（→ `datetime` 指定时间起卦）
    - 「我摇了六个爻：初爻老阳、二爻少阴……」（→ `manual` 指定卦象）
-3. agent 会调用 `liuyao_qigua` 排出卦盘，并在回答中以「一、卦盘原文」完整展示卦盘，再进行解卦分析。
+2. agent 会调用 `liuyao_qigua` 排出卦盘，并在回答中以「一、卦盘原文」完整展示卦盘，再进行解卦分析。
 
 ### 手动卦（manual）的 `yao_list` 约定
 
@@ -117,10 +145,11 @@ description: 在标准编码 Agent 能力之上，增加六爻起卦排盘与专
 
 | 现象 | 处理 |
 | --- | --- |
-| 工具调用报「无法启动 Python」 | 检查 `pythonPath`：`python` 是否在 PATH；或改成绝对路径 |
-| 报「ModuleNotFoundError: lunar_python / lunarcalendar / arrow / jinja2」 | 重新执行 `pip install lunar-python lunarcalendar arrow jinja2` |
+| 工具首次调用较慢（几十秒到几分钟） | 正常：首次自动建 `.venv` 并下载依赖，之后秒级；网络差会自动切清华/阿里云镜像 |
+| 报「未找到可用的系统 Python」 | 安装 Python 3.10+，或在挂载行 `config.pythonPath` 指定解释器绝对路径 |
+| 重启后工具不可用 | 确认 `cordis.patch.yml` 挂载行存在、插件目录完整；重跑 `node setup.mjs` |
 | 排盘正常但无卦辞 | 确认 `guaci-fixed.json` 与 `liuyao.py` 在同一目录，且未被改名 |
-| agent 回答没有完整卦盘 | 确认使用的是带 `liuyao:analysis` 提示词的插件版本；必要时让 agent「把卦盘原文原样贴出来」 |
+| agent 回答没有完整卦盘 | 确认会话使用的是新版本插件；必要时让 agent「把卦盘原文原样贴出来」 |
 
 ---
 

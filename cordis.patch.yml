@@ -1,0 +1,12 @@
+# dsh-liuyao-plugin bundle patch。
+# 当以「bundle」方式安装（把本包放入 profile node_modules 并加入
+# dsh.profile.bundles，例如 pnpm link 安装）时，本 patch 负责挂载插件行。
+# 以「插件目录 + profile overlay」方式安装时（推荐，见 README / setup.mjs），
+# 直接在 profile 的 cordis.patch.yml 追加一行：
+#   - id: dsh-liuyao-plugin
+#     name: ../../plugins/dsh-liuyao-plugin/index.mjs
+#     config: {}
+- insert:
+    - id: dsh-liuyao-plugin
+      name: "dsh-liuyao-plugin"
+      config: {}

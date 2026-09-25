@@ -1,0 +1,56 @@
+{
+  "name": "dsh-liuyao-plugin",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness 六爻起卦插件：自包含 Python 环境的 host-plane 工具插件，注册全局 liuyao_qigua 工具（当前时间/指定时间/指定卦象三种起卦）+ 专业解卦提示词，自动在插件目录内创建 .venv 并安装依赖（lunar-python/lunarcalendar/arrow/jinja2，镜像自动回退），并自动部署「六爻起卦助手」agent 预设。",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "liuyao",
+    "liu-yao",
+    "i-ching",
+    "divination",
+    "najia"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PUFFERFISHTNT/dsh-liuyao-plugin.git"
+  },
+  "homepage": "https://github.com/PUFFERFISHTNT/dsh-liuyao-plugin",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./liuyao-tool.mjs": "./liuyao-tool.mjs",
+    "./env.mjs": "./env.mjs",
+    "./preset.mjs": "./preset.mjs",
+    "./setup.mjs": "./setup.mjs",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "index.mjs",
+    "liuyao-tool.mjs",
+    "liuyao.py",
+    "guaci-fixed.json",
+    "requirements.txt",
+    "env.mjs",
+    "preset.mjs",
+    "setup.mjs",
+    "cordis.patch.yml",
+    "najia",
+    "agent-preset",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
