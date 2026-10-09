@@ -17,7 +17,7 @@ import { isWin32 } from './env.mjs'
 
 export const PRESET_ID = 'liuyao'
 const MARKER = '.dsh-deployed.json'
-const OFFICIAL_PRESET_ROW = 'preset-liuyao'
+export const OFFICIAL_PRESET_ROW = 'preset-liuyao'
 
 /** 解析 DSH harness 主目录（与 dsh 约定的 DSH_HOME 优先级一致） */
 export function resolveHarnessHome() {
@@ -94,12 +94,20 @@ export function buildOfficialPresetBlock(sourceDir) {
   // 官方预设以「官方 standard 模板」为底（0.1.7 结构：workflow-ptc / command-goal / present / tool-plugin-manager …），
   // 只叠加六爻：persona prefix 换成六爻提示词、插入 tool-liuyao。
   let tpl = fs.readFileSync(tplPath, 'utf8').replace(/\r\n/g, '\n')
-  // 从社区 agent.cordis.yml 提取六爻 persona 提示词（text 折叠块 → 官方 prefix 折叠块）
+  // 从社区 agent.cordis.yml 提取六爻 persona 提示词（text 折叠块 → 官方 prefix 单行）
   let personaText = ''
   if (fs.existsSync(compPath)) {
     const comp = fs.readFileSync(compPath, 'utf8').replace(/\r\n/g, '\n')
     const m = comp.match(/id: persona[\s\S]*?text: >-\n((?:\s+.+\n?)*)/)
     if (m) personaText = m[1].split('\n').map(l => l.replace(/^ {6}/, '')).join('\n').trim()
+    // SINGLE-LINE-PREFIX-FIX: 上述正则贪婪，会把 persona 折叠块之后的所有 YAML 行
+    // （agent-instructions / tool-* 行及其注释）一并吞下 —— 在第一个「列 0 的列表项
+    // 或顶层键」处截断，只留真正的 persona 正文。
+    {
+      const lines = personaText.split('\n')
+      const cut = lines.findIndex(l => /^- /.test(l) || /^[A-Za-z_][\w]*:/.test(l))
+      if (cut > 0) personaText = lines.slice(0, cut).join('\n').trim()
+    }
   }
   let name = '六爻起卦助手'
   let desc = '在标准编码 Agent 全部能力之上，增加六爻起卦（纳甲筮法）排盘工具与专业解卦提示词，支持当前时间 / 指定时间 / 指定卦象三种起卦方式。'
@@ -116,14 +124,21 @@ export function buildOfficialPresetBlock(sourceDir) {
     .replace(/\n        id: standard/, `\n        id: ${PRESET_ID}`)
     .replace(/\n        order: 1/, '\n        order: 5')
     .replace('      config:\n', `      config:\n        name: ${name}\n        description: ${desc}\n`)
-  // persona：prefix 换六爻提示词（折叠块），suffix 保留 cwd 提示
+  // persona：prefix 换六爻提示词（单行），suffix 保留 cwd 提示
+  // SINGLE-LINE-PREFIX-FIX: prefix 必须单行。写成跨行折叠块（`prefix: >-`）时，正文行
+  // 缩进 16 空格，与紧随其后的插件行（`- id: agent-instructions`，10 空格）只差一级，
+  // YAML 解析器会把结构行当标量内容吸进去，或直接报 bad indentation of a mapping entry，
+  // 整段预设声明残缺。完整解卦规范改由 tool-liuyao 行 config.prompt='full' 注册。
   const OLD_PREFIX = "              prefix: You are a coding agent powered by the {{model}} model."
-  const indent = '                '
-  const prefixBody = (personaText || 'You are a coding agent powered by the {{model}} model.').split('\n').map(l => indent + l).join('\n')
-  tpl = tpl.replace(OLD_PREFIX, '              prefix: >-\n' + prefixBody)
+  const prefixText = (personaText || '你同时是「六爻起卦助手」：用户要求起卦占测时，先调用 `liuyao_qigua` 排出卦盘，再严格按解卦规范解读。')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('#'))
+    .join(' ')
+  tpl = tpl.replace(OLD_PREFIX, '              prefix: ' + prefixText)
   // 插入 tool-liuyao（包路径）
   const AGENT_INST = "          - id: agent-instructions\n            name: '@deepseek-ai/dsh-agent-instructions'\n            config:\n              maxBytes: 65536"
-  const TOOL = "\n          - id: tool-liuyao\n            name: 'dsh-liuyao-plugin/liuyao-tool.mjs'"
+  const TOOL = "\n          - id: tool-liuyao\n            name: 'dsh-liuyao-plugin/liuyao-tool.mjs'\n            config:\n              prompt: full"
   if (!tpl.includes('id: tool-liuyao')) tpl = tpl.replace(AGENT_INST, AGENT_INST + TOOL)
   // 注释头
   tpl = tpl.replace(/^# Agent preset standard:[\s\S]*?\n- insert:/, '# 六爻起卦助手（dsh-liuyao-plugin）— 基于官方 standard 模板 + 六爻 tool/persona\n- insert:')

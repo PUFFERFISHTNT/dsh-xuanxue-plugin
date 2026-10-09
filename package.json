@@ -1,6 +1,6 @@
 {
   "name": "dsh-liuyao-plugin",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "DeepSeek Harness 六爻起卦插件：自包含 Python 环境的 host-plane 工具插件，注册全局 liuyao_qigua 工具（当前时间/指定时间/指定卦象三种起卦）+ 专业解卦提示词，自动在插件目录内创建 .venv 并安装依赖（lunar-python/lunarcalendar/arrow/jinja2，镜像自动回退），并自动部署「六爻起卦助手」agent 预设。",
@@ -52,5 +52,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/preset-block.test.mjs"
   }
 }

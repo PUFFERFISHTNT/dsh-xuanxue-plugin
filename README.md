@@ -80,6 +80,7 @@ dsh-liuyao-plugin/
 ├── requirements.txt   # Python 依赖清单
 ├── najia/             # 捆绑的 najia 排盘模块（含排盘模板 standard.tpl）
 ├── agent-preset/      # 内置 agent 预设（preset.yml + agent.cordis.yml，无绝对路径）
+├── test/              # 回归测试（node test/preset-block.test.mjs，零依赖）
 ├── cordis.patch.yml   # bundle 安装方式的挂载 patch
 ├── package.json       # 插件清单（dsh.bundle.patch → cordis.patch.yml）
 └── README.md
@@ -123,6 +124,23 @@ dsh-liuyao-plugin/
   name: ./liuyao-tool.mjs
   config: {}
 ```
+
+### D. 官方桌面端预设块：persona.prefix 必须单行
+
+官方桌面端（0.1.7+）只认「预设行」，由 `buildOfficialPresetBlock()` 以
+`agent-preset/standard-official.patch.yml` 为底生成后追加到
+`<harness>/profiles/desktop/cordis.patch.yml`。生成时有一条硬约束：
+
+- **`persona.prefix` 必须写成单行标量**。一旦写成跨行折叠块（`prefix: >-`），
+  正文行缩进（16 空格）与紧随其后的插件行（`- id: agent-instructions`，10 空格）
+  只差一级——YAML 解析器会把结构行当成标量内容吸进去，或直接报
+  `bad indentation of a mapping entry`，整段预设声明残缺。
+  回归测试：`node test/preset-block.test.mjs`（零依赖，仓库内 `pnpm test`）。
+
+完整的解卦规范不放在 persona 里，而由 `tool-liuyao` 行的 `config.prompt: full`
+注册（见 `liuyao-tool.mjs` 的提示词分档：`hint` = 全局一句能力提示 / `full` = 仅六爻
+预设内 / `none` = 只注册工具）。这样 persona 只剩一句角色说明，标量长度可控，
+标准模式也不会被塞进解卦人格。
 
 ---
 
