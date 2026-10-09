@@ -93,18 +93,18 @@ export function buildOfficialPresetBlock(sourceDir) {
   const metaPath = path.join(sourceDir, 'agent-preset', 'preset.yml')
   // 官方预设以「官方 standard 模板」为底（0.1.7 结构：workflow-ptc / command-goal / present / tool-plugin-manager …），
   // 只叠加六爻：persona prefix 换成六爻提示词、插入 tool-liuyao。
-  let tpl = fs.readFileSync(tplPath, 'utf8')
+  let tpl = fs.readFileSync(tplPath, 'utf8').replace(/\r\n/g, '\n')
   // 从社区 agent.cordis.yml 提取六爻 persona 提示词（text 折叠块 → 官方 prefix 折叠块）
   let personaText = ''
   if (fs.existsSync(compPath)) {
-    const comp = fs.readFileSync(compPath, 'utf8')
+    const comp = fs.readFileSync(compPath, 'utf8').replace(/\r\n/g, '\n')
     const m = comp.match(/id: persona[\s\S]*?text: >-\n((?:\s+.+\n?)*)/)
     if (m) personaText = m[1].split('\n').map(l => l.replace(/^ {6}/, '')).join('\n').trim()
   }
   let name = '六爻起卦助手'
   let desc = '在标准编码 Agent 全部能力之上，增加六爻起卦（纳甲筮法）排盘工具与专业解卦提示词，支持当前时间 / 指定时间 / 指定卦象三种起卦方式。'
   if (fs.existsSync(metaPath)) {
-    const meta = fs.readFileSync(metaPath, 'utf8')
+    const meta = fs.readFileSync(metaPath, 'utf8').replace(/\r\n/g, '\n')
     const mName = meta.match(/^name:\s*(.+?)\s*$/m)
     const mDesc = meta.match(/^description:\s*(.+?)\s*$/m)
     if (mName) name = mName[1]
@@ -141,7 +141,8 @@ export function deployOfficialPreset({ sourceDir, harness, log = defaultLog }) {
   if (txt.includes(`- id: ${OFFICIAL_PRESET_ROW}`)) {
     return { deployed: false, presetDir: patchPath, reason: 'already-in-patch' }
   }
-  const block = buildOfficialPresetBlock(sourceDir)
+  let block = buildOfficialPresetBlock(sourceDir)
+  if (txt.includes('\r\n')) block = block.replace(/\n/g, '\r\n')
   fs.appendFileSync(patchPath, block, 'utf8')
   log(`官方预设行已注册: ${patchPath}（重启官方桌面端后在「模式/预设」中可见）`)
   return { deployed: true, presetDir: patchPath, reason: 'official-preset-registered' }
