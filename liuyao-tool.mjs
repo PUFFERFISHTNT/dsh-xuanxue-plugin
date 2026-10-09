@@ -20,9 +20,14 @@ const TOOL_DIR = dirname(fileURLToPath(import.meta.url))
 const LIUYAO_PY = join(TOOL_DIR, 'liuyao.py')
 const GUACI_JSON = join(TOOL_DIR, 'guaci-fixed.json')
 
-// 跨模块实例的注册守卫：插件目录加载与 preset 加载是两个模块实例，
-// 用全局符号保证工具与提示词只注册一次，避免重复注册冲突。
-const REGISTERED = Symbol.for('dsh.liuyao.registered')
+// 跨模块实例的注册守卫：插件目录加载与 preset 加载是两个模块实例。
+// 工具与两种提示词各自守卫，并注册到各自的挂载平面上，互不覆盖：
+//   - 工具：全局一次（host-plane 挂载时注册），任何会话都能调用；
+//   - hint：一句话能力提示，全局一次 —— 标准模式只看到它；
+//   - full：完整解卦规范，只在六爻预设的上下文里注册 —— 标准模式看不到。
+const TOOL_GUARD = Symbol.for('dsh.liuyao.tool.registered')
+const HINT_GUARD = Symbol.for('dsh.liuyao.prompt.hint')
+const FULL_GUARD = Symbol.for('dsh.liuyao.prompt.full')
 
 // ── 卦象文本检查/修复 ────────────────────────────────────────────────────────
 function sanitizeLiuyaoText(text) {
@@ -89,11 +94,21 @@ const ANALYSIS_PROMPT = [
   '三、针对所测事项的具体建议（附：命理分析仅供决策参考，不构成绝对结论）',
 ].join('\n')
 
+// ── 标准模式能力提示 ────────────────────────────────────────────────────────
+// 全局只留这一句：告诉模型「本环境有起卦能力」，并明确禁止主动提起 —— 否则标准
+// 模式下连一句寒暄、一个表情都会被解成「想占什么？」。完整的解卦规范
+// （ANALYSIS_PROMPT）改由六爻预设挂载时以 config.prompt='full' 注册。
+const HINT_PROMPT = [
+  '本环境装有六爻起卦工具 `liuyao_qigua`（纳甲筮法排盘）。用户没有主动要求起卦、占测、问卦时，不要提及这项能力，也不要用它回应寒暄、表情或闲聊；用户明确要求起卦时再调用该工具排盘，并按其说明完整呈现卦盘。',
+].join('\n')
+
 // ── Python 解析：显式配置 > 本目录 .venv > 自动创建 ─────────────────────────
 function resolveConfig(config) {
   const cfg = config || {}
   return {
     pythonPath: typeof cfg.pythonPath === 'string' && cfg.pythonPath.trim() ? cfg.pythonPath.trim() : '',
+    // 提示词档位：'hint'（默认，全局能力提示）/ 'full'（六爻预设的完整规范）/ 'none'
+    prompt: cfg.prompt === 'full' || cfg.prompt === 'none' ? cfg.prompt : 'hint',
   }
 }
 
@@ -252,27 +267,54 @@ export function buildTool(config) {
 }
 
 /**
- * 向 ctx 注册工具 + 解卦提示词（幂等：跨模块实例只注册一次）。
+ * 向 ctx 注册工具 + 提示词（幂等，且按挂载平面分流）。
  * 供 preset 的 apply 与插件 index.mjs 共用。
+ *
+ * config.prompt：
+ *   'hint'（默认）—— 只注册一句能力提示，供 host-plane 挂载，所有会话可见；
+ *   'full'        —— 注册完整解卦规范 `liuyao:analysis`，供六爻预设挂载；
+ *   'none'        —— 不注册任何提示词（只保留工具）。
  */
 export function registerLiuyao(ctx, config) {
-  if (globalThis[REGISTERED]) return { registered: false }
   const cfg = resolveConfig(config)
+  const out = { registered: false, prompt: 'none' }
 
-  ctx.systemPrompt.section({
-    name: 'liuyao:analysis',
-    order: 200,
-    text: ANALYSIS_PROMPT,
-  })
+  if (!globalThis[TOOL_GUARD]) {
+    ctx.tools.register(buildTool(cfg))
+    globalThis[TOOL_GUARD] = true
+    out.registered = true
 
-  ctx.tools.register(buildTool(cfg))
-  globalThis[REGISTERED] = true
+    // 后台预热 Python 环境（首次加载即开始，不阻塞启动）
+    void pythonReady(cfg).catch((err) => {
+      try { console.error('[dsh-liuyao] 环境预热失败（工具首次调用时会重试）:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
+    })
+  }
 
-  // 后台预热 Python 环境（首次加载即开始，不阻塞启动）
-  void pythonReady(cfg).catch((err) => {
-    try { console.error('[dsh-liuyao] 环境预热失败（工具首次调用时会重试）:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
-  })
-  return { registered: true }
+  if (cfg.prompt === 'none') return out
+
+  if (cfg.prompt === 'full') {
+    if (!globalThis[FULL_GUARD]) {
+      ctx.systemPrompt.section({
+        name: 'liuyao:analysis',
+        order: 200,
+        text: ANALYSIS_PROMPT,
+      })
+      globalThis[FULL_GUARD] = true
+    }
+    out.prompt = 'full'
+    return out
+  }
+
+  if (!globalThis[HINT_GUARD]) {
+    ctx.systemPrompt.section({
+      name: 'liuyao:capability',
+      order: 201,
+      text: HINT_PROMPT,
+    })
+    globalThis[HINT_GUARD] = true
+    out.prompt = 'hint'
+  }
+  return out
 }
 
 function apply(ctx, config) {
@@ -284,4 +326,4 @@ function apply(ctx, config) {
   }
 }
 
-export { name, inject, apply, TOOL_DIR, ANALYSIS_PROMPT, TOOL_DESCRIPTION }
+export { name, inject, apply, TOOL_DIR, ANALYSIS_PROMPT, HINT_PROMPT, TOOL_DESCRIPTION }

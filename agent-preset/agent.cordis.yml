@@ -49,7 +49,8 @@
 # （requirements.txt：lunar-python lunarcalendar arrow jinja2，镜像自动回退）。
 - id: tool-liuyao
   name: ./liuyao-tool.mjs
-  config: {}
+  config:
+    prompt: full
 
 # ── shell ───────────────────────────────────────────────────────────────────
 
