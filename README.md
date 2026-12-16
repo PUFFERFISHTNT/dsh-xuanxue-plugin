@@ -88,7 +88,8 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 
 - **排盘可核**：纳甲、六亲、世应、旬空、月建月破、十神、藏干、大运、九宫覆盖率都是确定规则，能逐项对书核对。
 - **起卦可复现**：固定 `seed` 则卦固定，便于测试与对拍；正式占测走系统熵源。
-- **解卦不承诺准确率**：六爻断卦与命理、风水判断没有可重复的统计验证，本插件不做「更准」的宣称。能保证的是：盘按规则排、引文有出处、步骤有核对清单、材料包之外不塞东西。
+- **八字有可复核的测准**：BaziQA v2.3.0（2010–2026 真题 555 题）考试制单轮：全量按年宏平均 33.6%（196/555 合计 35.3%），仅八字命例 290 题按年宏平均 36.5%（105/290 合计 36.2%），主榜 contest8 37.9%。排盘对拍 BaziQA stated 盘 116/116 一致（含子初换日 23:00 换日柱），详见 [`eval/baziqa/README.md`](eval/baziqa/README.md)。对照随机猜 25%、BaziQA 表里 GPT-6 八字厚盘全量 39.7%，这轮低于对照，只是如实记录。
+- **解卦/风水不承诺准确率**：六爻断卦与风水判断目前没有公开带答案的评测集；能保证的是：盘按规则排、引文有出处、步骤有核对清单、材料包之外不塞东西。
 
 ---
 
@@ -171,7 +172,8 @@ dsh-xuanxue-plugin/
 │   ├── liuyao/        #   tables / calendar / board / qigua / render / analysis / najia(兼容壳)
 │   ├── bazi/          #   tables / chart / render / analysis + lore/{tiaohou,shishen,geju}.json
 │   └── fengshui/      #   tables / analysis / jiugong.py / kb/ / templates/ / sources/
-├── tools/             # diff_paipan.py / diff_bazi.py（对拍）、make_*_golden.py（指纹）
+├── tools/             # diff_paipan.py / diff_bazi.py / diff_baziqa.py（对拍）、baziqa_eval.py（考试制评测）、make_*_golden.py（指纹）
+├── eval/baziqa/       # BaziQA 测准：口径、预测 JSONL、score.py 分数与说明
 ├── tests/golden/      # paipan.json（六爻指纹）、bazi.json（八字指纹）
 ├── citations.json     # 六爻断卦原文引文（可加引号，带 when 条件）
 ├── lore/              # 占类→用神（yongshen.json）、转述规则（rules-extra.json，不可当原文引）
@@ -243,6 +245,11 @@ npm test
 ---
 
 ## 版本记录
+
+### v0.9.1（2026-12-17）BaziQA 测准 + 子初换日
+
+- 八字排盘改 `setSect(1)` 子初换日：晚子时（23:00–23:59）日柱随次日、时干一致；对拍 BaziQA 官方 stated 盘 116/116 一致。
+- 新增 `tools/baziqa_eval.py`（`bazi_chart` 材料 + `BAZI_ANALYSIS_PROMPT` 考试制跑分，含分批/单题重试/resume）与 `tools/diff_baziqa.py`；结果与口径见 `eval/baziqa/`。
 
 ### v0.9.0（2026-12-17）仓库统一整理
 

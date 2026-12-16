@@ -292,6 +292,9 @@ def build(year, month, day, hour=0, minute=0, gender='male', calendar='solar', l
         raise ValueError("calendar 只能是 'solar' 或 'lunar'")
 
     ba = lunar.getEightChar()
+    # 子初换日（23:00 起算次日）：lunar_python 默认 sect=2 会把晚子时排成日柱当天、时干次日，
+    # 拼出日主错位的盘；BaziQA / 出题老师口径都是 23 点换日，用 sect=1 让日柱与时柱一致。
+    ba.setSect(1)
     gans = (ba.getYearGan(), ba.getMonthGan(), ba.getDayGan(), ba.getTimeGan())
     zhis = (ba.getYearZhi(), ba.getMonthZhi(), ba.getDayZhi(), ba.getTimeZhi())
     day_gan = gans[2]

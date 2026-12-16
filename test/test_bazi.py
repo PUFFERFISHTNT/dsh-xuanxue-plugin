@@ -123,9 +123,13 @@ class TestChart(unittest.TestCase):
         c22 = bazi.build(1995, 3, 23, 22, 0, 'male')
         c23 = bazi.build(1995, 3, 23, 23, 0, 'male')
         self.assertEqual(c22.pillars[3].gan + c22.pillars[3].zhi, '癸亥')
-        # 23 点进子时：时柱变甲子，日柱仍是当天（lunar_python 默认 sect=2）
+        # 23 点进子时：日柱一起换到次日（sect=1，子初换日），日主与时干不再错位
         self.assertEqual(c23.pillars[3].gan + c23.pillars[3].zhi, '甲子')
-        self.assertEqual(c23.pillars[2].gan + c23.pillars[2].zhi, '癸丑')
+        self.assertEqual(c23.pillars[2].gan + c23.pillars[2].zhi, '甲寅')
+        # BaziQA 2010-2026 stated 盘里的晚子时命例（1966-10-18 23:15）：日柱辛亥、时柱戊子
+        c = bazi.build(1966, 10, 18, 23, 15, 'female')
+        self.assertEqual(c.pillars[2].gan + c.pillars[2].zhi, '辛亥')
+        self.assertEqual(c.pillars[3].gan + c.pillars[3].zhi, '戊子')
 
     def test_lunar_input_matches_solar(self):
         a = bazi.build(1995, 3, 23, 12, 0, 'male')
