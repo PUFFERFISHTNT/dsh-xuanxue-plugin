@@ -31,6 +31,29 @@
 
 ---
 
+## 🆕 v0.6.0：八字（xuanxue.bazi）—— 排盘 + 解盘材料包
+
+把 mingli 的八字引擎（`vendor/bazi.py` 两千多行的打印脚本）收成一张能逐项对拍的排盘：
+
+- `xuanxue/bazi/tables.py`：十神、藏干（带权重）、纳音、旬空、十二长生、刑冲合会、神煞；
+- `xuanxue/bazi/chart.py`：四柱 → 十神 / 藏干 / 纳音 / 旬空 / 五行分 / 旺衰 / 格局 / 大运 / 起运；
+- `xuanxue/bazi/render.py`：命盘文字（四柱表 + 五行力量 + 旺衰 + 格局 + 刑冲合会 + 神煞 + 大运）；
+- `xuanxue/bazi/analysis.py`：解盘材料包（旺衰依据、格局与透干、喜用神、十神分量、当前大运流年、核对清单）；
+- `bazi.py` + `bazi-tool.mjs`：注册 `bazi_chart` 工具 + 解盘规范提示词。
+
+**对拍**（`tools/diff_bazi.py`，旧引擎当 oracle：默认 90 盘、`--full` 380 盘，13 个字段 **0 差异**）：
+四柱、天干十神、地支主气十神、藏干（顺序 + 十神）、纳音、五行分数、八字强弱分、
+十二大运、命宫、胎元、上运时间；另拿 lunar_python 的八字典核了纳音 / 旬空 / 十二长生 / 十神。
+
+两处口径说明：
+
+- 藏干权重（本气 5、中气 2、余气 1，子卯酉单气 8）和「月支再加算一次」沿用旧引擎，
+  所以五行分、强弱分能逐项对上；
+- 旬空按旬自己推（六十甲子推两支）。旧表 `('甲','午'): ('辰','己')` 把「巳」写成了「己」，
+  这是旧表的笔误，新代码不照抄。
+
+---
+
 ## 🆕 v0.5.0：排盘代码重写（xuanxue.liuyao）+ 逐卦对拍
 
 排盘那一套（纳甲、世应、六亲、六神、伏神、变卦）从头按自己的写法重写了一遍，
@@ -204,10 +227,13 @@ dsh-liuyao-plugin/
 ├── env.mjs            # 自包含 Python 环境：找系统 Python → 建 .venv → 装依赖（镜像回退）
 ├── preset.mjs         # agent 预设部署（幂等，保留已有 .venv）
 ├── setup.mjs          # 一键自举：环境 + 插件目录安装 + profile 挂载 + 预设部署
-├── liuyao.py          # 排盘封装脚本（被工具调用；五种起卦法 + 引文附录）
-├── xuanxue/liuyao/    # 重写后的六爻引擎：tables / calendar / board / qigua / render / analysis
-├── tools/             # diff_paipan.py（对拍旧版）、make_golden.py（生成指纹）
-├── tests/golden/      # paipan.json（排盘指纹）
+├── liuyao.py          # 六爻排盘封装脚本（被工具调用；五种起卦法 + 引文附录）
+├── bazi-tool.mjs      # 八字工具模块：注册 bazi_chart + 解盘规范提示词
+├── bazi.py            # 八字排盘封装脚本（JSON 进 / JSON 出）
+├── xuanxue/liuyao/    # 六爻引擎：tables / calendar / board / qigua / render / analysis
+├── xuanxue/bazi/      # 八字引擎：tables / chart / render / analysis
+├── tools/             # diff_paipan.py / diff_bazi.py（对拍旧版）、make_golden.py / make_bazi_golden.py（指纹）
+├── tests/golden/      # paipan.json（六爻指纹）、bazi.json（八字指纹）
 ├── citations.json     # 断卦规则的引文出处（原文档，可加引号）
 ├── lore/              # 解卦用的数据：占类→用神、转述规则（不可当原文引）
 │   ├── yongshen.json  #   占类关键词 → 用神/参看
@@ -309,7 +335,10 @@ npm test
 - `test/preset-block.test.mjs`：官方预设块 YAML 结构回归（零依赖）。
 - `test/test_qigua.py`：17 项起卦/排盘/引文测试——大衍取值域与十八变的归奇数、2 万卦分布与理论值、
   种子复现、五种起卦法都能出完整卦盘、`manual` 的 1/2/3/4 契约、引文存在、输出无网址/无乱码。
-- `test/test_golden.py`：排盘指纹（64×64 动爻组合、64×60 日干支、时间起卦抽样），挡住重写回归。
+- `test/test_golden.py`：六爻排盘指纹（64×64 动爻组合、64×60 日干支、时间起卦抽样），挡住重写回归。
+- `test/test_bazi.py`：23 项八字测试——十神/纳音/旬空/十二长生死表、命例全字段、23 点子时、立春边界、农历输入、大运顺逆、解盘材料包、CLI 往返。
+- `test/test_bazi_golden.py`：八字排盘指纹（`tests/golden/bazi.json`）。
+- `test/bazi-tool.test.mjs`：`bazi_chart` 工具契约（参数表、报错、返回结构、提示词）。
 - `test/qigua.test.mjs`：用插件 `.venv` 调起上面这组 Python 测试（没装环境时跳过并提示）。
 
 只跑 Python 部分：`.venv/bin/python -m unittest discover -s test -p 'test_*.py' -v`

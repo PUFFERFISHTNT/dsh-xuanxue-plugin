@@ -1,9 +1,9 @@
 {
   "name": "dsh-liuyao-plugin",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
-  "description": "DeepSeek Harness 六爻起卦插件：自包含 Python 环境的 host-plane 工具插件，注册全局 liuyao_qigua 工具（大衍/铜钱/时间/指定五种起卦）+ 解卦材料包（取用神、旺衰合参、应期、带出处的引文、核对清单）+ 自占开关。",
+  "description": "DeepSeek Harness 玄学综合插件（六爻起卦 + 八字排盘）：自包含 Python 环境，注册 liuyao_qigua 与 bazi_chart 两个工具 + 解卦/解盘材料包 + 提示词规范。",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -46,7 +46,13 @@
     "agent-preset",
     "README.md",
     "lore",
-    "scripts"
+    "scripts",
+    "bazi.py",
+    "bazi-tool.mjs",
+    "xuanxue",
+    "tools",
+    "tests",
+    "test"
   ],
   "dsh": {
     "bundle": {
@@ -57,6 +63,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs"
+    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs && node test/bazi-tool.test.mjs"
   }
 }

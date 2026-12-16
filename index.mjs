@@ -8,6 +8,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerLiuyao } from './liuyao-tool.mjs'
+import { registerBazi } from './bazi-tool.mjs'
 import { ensureEnv, REQUIREMENTS_PATH } from './env.mjs'
 import { deployPresetBestEffort } from './preset.mjs'
 
@@ -26,6 +27,12 @@ function apply(ctx, config = {}) {
     registerLiuyao(ctx, config)
   } catch (err) {
     log('工具注册失败', err)
+  }
+  // 1b) 八字工具（bazi_chart）+ 提示词（幂等）
+  try {
+    registerBazi(ctx, config)
+  } catch (err) {
+    log('八字工具注册失败', err)
   }
 
   // 2) 后台预热 Python 环境（不阻塞启动；工具首次调用前即可就绪）
