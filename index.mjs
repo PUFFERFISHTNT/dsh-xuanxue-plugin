@@ -9,6 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerLiuyao } from './liuyao-tool.mjs'
 import { registerBazi } from './bazi-tool.mjs'
+import { registerFengshui } from './fengshui-tool.mjs'
 import { ensureEnv, REQUIREMENTS_PATH } from './env.mjs'
 import { deployPresetBestEffort } from './preset.mjs'
 
@@ -33,6 +34,12 @@ function apply(ctx, config = {}) {
     registerBazi(ctx, config)
   } catch (err) {
     log('八字工具注册失败', err)
+  }
+  // 1c) 风水工具（fengshui_kanyu）+ 提示词（幂等）
+  try {
+    registerFengshui(ctx, config)
+  } catch (err) {
+    log('风水工具注册失败', err)
   }
 
   // 2) 后台预热 Python 环境（不阻塞启动；工具首次调用前即可就绪）

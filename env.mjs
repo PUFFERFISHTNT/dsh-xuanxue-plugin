@@ -18,7 +18,7 @@ const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REQUIREMENTS_PATH = path.join(MODULE_DIR, 'requirements.txt')
 
 const MARKER = '.dsh-liuyao-ready.json'
-const REQUIRED_MODULES = ['lunar_python', 'lunarcalendar', 'arrow', 'jinja2']
+const REQUIRED_MODULES = ['lunar_python', 'lunarcalendar', 'arrow', 'jinja2', 'numpy', 'PIL']
 
 /** venv 内 python 可执行文件路径（.venv 位于 envRoot 下） */
 export function venvPython(envRoot) {

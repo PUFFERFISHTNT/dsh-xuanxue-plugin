@@ -1,9 +1,9 @@
 {
   "name": "dsh-liuyao-plugin",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
-  "description": "DeepSeek Harness 玄学综合插件（六爻起卦 + 八字排盘）：自包含 Python 环境，注册 liuyao_qigua 与 bazi_chart 两个工具 + 解卦/解盘材料包 + 提示词规范。",
+  "description": "DeepSeek Harness 玄学综合插件（六爻 + 八字 + 风水）：自包含 Python 环境，注册 liuyao_qigua / bazi_chart / fengshui_kanyu 三个工具 + 解卦/解盘/勘验材料包 + 提示词规范。",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -52,7 +52,9 @@
     "xuanxue",
     "tools",
     "tests",
-    "test"
+    "test",
+    "fengshui.py",
+    "fengshui-tool.mjs"
   ],
   "dsh": {
     "bundle": {
@@ -63,6 +65,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs && node test/bazi-tool.test.mjs"
+    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs && node test/bazi-tool.test.mjs && node test/fengshui-tool.test.mjs"
   }
 }

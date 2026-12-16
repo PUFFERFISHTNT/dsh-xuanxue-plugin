@@ -31,6 +31,24 @@
 
 ---
 
+## 🆕 v0.7.0：风水（xuanxue.fengshui）—— 九宫实测 + 八宅/奇门双体系
+
+把 fengshui-kb 收进来：`xuanxue/fengshui/` 带 `kb/` 九篇知识库、`templates/report-outline.md`、
+`sources/*/MANIFEST.md`（原文库清单）、`jiugong.py`（由户型图位图算九宫覆盖率与缺口）。
+
+- `xuanxue/fengshui/tables.py`：九宫布局、八卦方位、**八宅大游年按歌诀生成**（不用流传表）、奇门八门本宫、三档可信度；
+- `xuanxue/fengshui/analysis.py`：勘验材料包（九宫覆盖率表、缺角判定、八宅游年、奇门八门、可信度提醒、核对清单）；
+- `fengshui.py` + `fengshui-tool.mjs`：注册 `fengshui_kanyu` 工具（输入图片路径 + 可选坐向/尺寸链/面积和），
+  返回九宫实测表 + 材料包 + overlay 标注图路径。
+
+两处注记：
+
+- 八宅游年用《卜居秘髓·陽宅大游年》歌诀逐字排（自宅卦起顺时针）；`kb/02` 的对照表里巽宅、艮宅两行与歌诀对不上，
+  以歌诀为准（该 kb 自己也写了「流传表格偶有抄误」）。
+- 依赖新增 numpy + pillow（jiugong.py 用）；`env.mjs` 的必需模块也加上了。
+
+---
+
 ## 🆕 v0.6.0：八字（xuanxue.bazi）—— 排盘 + 解盘材料包
 
 把 mingli 的八字引擎（`vendor/bazi.py` 两千多行的打印脚本）收成一张能逐项对拍的排盘：
@@ -230,8 +248,11 @@ dsh-liuyao-plugin/
 ├── liuyao.py          # 六爻排盘封装脚本（被工具调用；五种起卦法 + 引文附录）
 ├── bazi-tool.mjs      # 八字工具模块：注册 bazi_chart + 解盘规范提示词
 ├── bazi.py            # 八字排盘封装脚本（JSON 进 / JSON 出）
+├── fengshui-tool.mjs  # 风水工具模块：注册 fengshui_kanyu + 勘验规范提示词
+├── fengshui.py        # 风水勘验封装脚本（调 jiugong.py，出九宫表 + 材料包）
 ├── xuanxue/liuyao/    # 六爻引擎：tables / calendar / board / qigua / render / analysis
 ├── xuanxue/bazi/      # 八字引擎：tables / chart / render / analysis
+├── xuanxue/fengshui/  # 风水引擎：tables / analysis / jiugong.py / kb/ / templates/ / sources/
 ├── tools/             # diff_paipan.py / diff_bazi.py（对拍旧版）、make_golden.py / make_bazi_golden.py（指纹）
 ├── tests/golden/      # paipan.json（六爻指纹）、bazi.json（八字指纹）
 ├── citations.json     # 断卦规则的引文出处（原文档，可加引号）
@@ -339,6 +360,8 @@ npm test
 - `test/test_bazi.py`：23 项八字测试——十神/纳音/旬空/十二长生死表、命例全字段、23 点子时、立春边界、农历输入、大运顺逆、解盘材料包、CLI 往返。
 - `test/test_bazi_golden.py`：八字排盘指纹（`tests/golden/bazi.json`）。
 - `test/bazi-tool.test.mjs`：`bazi_chart` 工具契约（参数表、报错、返回结构、提示词）。
+- `test/test_fengshui.py`：8 项风水测试——大游年歌（四吉必同东西四宅）、坐向认卦、L 形合成户型图的九宫实测、未给坐向不出宅卦。
+- `test/fengshui-tool.test.mjs`：`fengshui_kanyu` 工具契约。
 - `test/qigua.test.mjs`：用插件 `.venv` 调起上面这组 Python 测试（没装环境时跳过并提示）。
 
 只跑 Python 部分：`.venv/bin/python -m unittest discover -s test -p 'test_*.py' -v`
