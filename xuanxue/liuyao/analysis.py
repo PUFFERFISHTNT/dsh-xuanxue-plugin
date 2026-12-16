@@ -45,6 +45,18 @@ LABEL_RE = re.compile(r'^[\s\u3000]*(初[六九]|[六九][二三四五]|上[六�
 # 六亲里可以作为「用神」的那几位（世爻、应爻也能当用神，但那是位置不是六亲）
 LIUQIN_NAMES = ('父母', '兄弟', '子孙', '妻财', '官鬼')
 
+# 五行墓库（木未、火戌、土戌、金丑、水辰）——用神入墓据此判
+MUKU = {'木': '未', '火': '戌', '土': '戌', '金': '丑', '水': '辰'}
+# 进神 / 退神（《增删卜易·进神退神章第二十九》原文的七组）
+JINSHEN = {('亥', '子'), ('寅', '卯'), ('巳', '午'), ('申', '酉'),
+           ('丑', '辰'), ('辰', '未'), ('未', '戌')}
+TUISHEN = {('子', '亥'), ('卯', '寅'), ('午', '巳'), ('酉', '申'),
+           ('辰', '丑'), ('未', '辰'), ('戌', '未')}
+# 三刑（《增删卜易·三刑章第二十一》；自刑另算：辰午酉亥）
+XING_PAIRS = {('子', '卯'), ('卯', '子'), ('寅', '巳'), ('巳', '申'), ('申', '寅'),
+              ('丑', '戌'), ('戌', '未'), ('未', '丑')}
+SELF_XING = ('辰', '午', '酉', '亥')
+
 
 def _load_json(path, default):
     try:
@@ -581,6 +593,126 @@ def bianzhan_rule(n):
     return rules.get(n, '')
 
 
+# ── 卦况标记（引文检索的 when 条件都从这里来）────────────────────────────────
+def _wangxiang(wx, month_wx):
+    """月令旺相（旺/相）才有力；休囚死不作旺论。"""
+    return seasonal(wx, month_wx)[0] in ('旺', '相')
+
+
+def _has_sanhe(board):
+    """卦中（含动爻变出的支）是否成三合局，且三支里至少有一支是动爻/变爻。"""
+    pairs = []
+    for y in board.yaos:
+        pairs.append((y['zhi'], bool(y['dong'])))
+        if y['dong'] and y.get('bian'):
+            pairs.append((y['bian']['zhi'], True))
+    have = {z for z, _ in pairs}
+    moving = {z for z, m in pairs if m}
+    return any({a, b, c} <= have and ({a, b, c} & moving) for a, b, c, _wx in SANHE)
+
+
+def _has_xing(item, month_zhi, day_zhi):
+    z = (item or {}).get('zhi', '')
+    if not z:
+        return False
+    for other in (month_zhi, day_zhi):
+        if (z, other) in XING_PAIRS:
+            return True
+        if z == other and z in SELF_XING:
+            return True
+    return False
+
+
+def compute_flags(board, item, fu, month_zhi, day_zhi, cat=None):
+    """把「卦里实际出现了哪些情况」算成一组条件，pick_citations 按它检索。
+
+    条件清单见 citations.json 的 note；引文里没有对应条目的 flag 不出现。
+    """
+    flags = set()
+    dongs = board.all_dong()
+    if dongs:
+        flags.add('dong')
+    else:
+        flags.add('jing')
+    if len(dongs) == 1:
+        flags.add('dufa')
+    if len(dongs) == 5:
+        flags.add('dujing')
+
+    month_wx = zhi_wx(month_zhi)
+    zhi = (item or {}).get('zhi', '')
+    wx = (item or {}).get('wx', '')
+    if item:
+        if item.get('kong'):
+            flags.add('kong')
+        if zhi and CHONG.get(month_zhi) == zhi:
+            flags.add('po')
+        if zhi and zhi in (month_zhi, day_zhi):
+            flags.add('lin')
+        if zhi and HE.get(month_zhi) == zhi:
+            flags.add('yuehe')
+        if zhi and HE.get(day_zhi) == zhi:
+            flags.add('rihe')
+        if zhi and CHONG.get(day_zhi) == zhi:
+            flags.add('richong')
+        mu = MUKU.get(wx, '')
+        if mu and (month_zhi == mu or day_zhi == mu):
+            flags.add('mu')
+        if mu and item.get('dong') and (item.get('bian') or {}).get('zhi') == mu:
+            flags.add('mu')
+        if _has_xing(item, month_zhi, day_zhi):
+            flags.add('xing')
+    if fu is not None:
+        flags.add('fu')
+
+    # 暗动 / 日破：看全卦静爻被日辰冲
+    for y in board.yaos:
+        if y['dong'] or CHONG.get(day_zhi) != y['zhi']:
+            continue
+        if _wangxiang(y['wx'], month_wx):
+            flags.add('an')
+        else:
+            flags.add('ripo')
+
+    # 进神 / 退神，反吟 / 伏吟
+    for d in dongs:
+        b = d.get('bian') or {}
+        bz = b.get('zhi', '')
+        if (d['zhi'], bz) in JINSHEN or (d['zhi'], bz) in TUISHEN:
+            flags.add('jinshen')
+        if bz and (bz == d['zhi'] or CHONG.get(d['zhi']) == bz):
+            flags.add('fanfu')
+    if board.bian:
+        qxs = [gz[1] for gz in board.qinx]
+        bxs = [gz[1] for gz in board.bian.get('qinx', [])]
+        if len(bxs) == 6:
+            if all(a == b for a, b in zip(qxs, bxs)):
+                flags.add('fanfu')          # 卦伏吟
+            if all(CHONG.get(a) == b for a, b in zip(qxs, bxs)):
+                flags.add('fanfu')          # 卦反吟
+
+    if _has_sanhe(board):
+        flags.add('sanhe')
+
+    # 用神两现：按占类取六亲用神时，同一六亲在卦中出现两爻以上
+    if cat and cat.get('primary') in LIUQIN_NAMES and item and fu is None:
+        if sum(1 for y in board.yaos if y['liuqin'] == cat['primary']) >= 2:
+            flags.add('liangxian')
+
+    t = board.type or ''
+    if '六冲' in t:
+        flags.add('liuchong')
+        flags.add('chonghe')
+    if '六合' in t:
+        flags.add('liuhe')
+        flags.add('chonghe')
+    if '游魂' in t:
+        flags.add('youhun')
+    if '归魂' in t:
+        flags.add('guihun')
+    return flags
+
+
 # ── 主入口 ──────────────────────────────────────────────────────────────────
 def build_board(data, guaci_map=None):
     board = Board(data)
@@ -611,18 +743,9 @@ def build(najia, guaci_map=None, matter='', question='', gender=''):
     } if fu else None)
     yq = yingqi_candidates(board, item)
 
-    # 引文按卦中实际情况选：安静/动/空/破/伏/六冲六合
-    flags = set()
-    if board.all_dong():
-        flags.add('dong')
-    if item and item.get('kong'):
-        flags.add('kong')
-    if item and CHONG.get(month_zhi) == item.get('zhi'):
-        flags.add('po')
-    if fu is not None:
-        flags.add('fu')
-    if '六冲' in (board.type or '') or '六合' in (board.type or ''):
-        flags.add('chonghe')
+    # 引文按卦中实际情况选（安静/动/独发/空/破/伏/暗动/日破/进神/两现/入墓/
+    # 反吟伏吟/三合/三刑/六合六冲/游魂归魂/临日月/合日合月/日冲）
+    flags = compute_flags(board, item, fu, month_zhi, day_zhi, cat)
     verbatim, para = pick_citations(flags)
 
     # 动爻爻辞（本卦）与之卦对应爻辞
@@ -665,18 +788,21 @@ def build(najia, guaci_map=None, matter='', question='', gender=''):
         'level': level,
         'yingqi': yq,
         'citations': {'verbatim': [r['id'] for r in verbatim], 'paraphrase': [r['id'] for r in para]},
+        'flags': sorted(flags),
     }
 
     if cat is not None:
         cat = dict(cat, matched=hits)
     brief = _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
-                          level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi)
+                          level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi,
+                          flags)
     checks = _self_check(board, yong, fu, der, dong_ci, cat, verbatim)
     return {'facts': facts, 'brief': brief, 'self_check': checks, 'category': cat}
 
 
 def _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
-                  level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi):
+                  level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi,
+                  flags=None):
     L = []
     A = L.append
     A('【解卦材料包 · 由排盘直接推出，不是模型猜的】')
@@ -745,6 +871,9 @@ def _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
         A('之卦卦辞：%s' % bian_ci['guaci'])
     A('多爻变占取法（转述，非原文）：%s' % bianzhan_rule(len(board.all_dong())))
     A('')
+    if flags:
+        A('卦况：%s（引文按这些条件检索，没命中的情况不塞）' % '、'.join(sorted(flags)))
+        A('')
     A('五、引文（原文，可加引号）')
     for r in verbatim:
         A('· %s：%s（%s）' % (r.get('topic', ''), r.get('quote', ''), r.get('source', '')))

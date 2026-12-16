@@ -184,6 +184,88 @@ class TestAnalysis(unittest.TestCase):
             self.assertIn(s, text)
 
 
+class TestKnowledge(unittest.TestCase):
+    """八字知识库：十神释义、格局释义、穷通宝鉴调候（120 条）。"""
+
+    def setUp(self):
+        self.c = bazi.build(1995, 3, 23, 12, 0, 'male')
+        self.r = bazi.analysis.build(self.c, matter='今年换工作')
+        self.lore = ROOT / 'xuanxue' / 'bazi' / 'lore'
+
+    def test_tiaohou_table_is_complete(self):
+        data = json.loads((self.lore / 'tiaohou.json').read_text(encoding='utf-8'))
+        entries = data['entries']
+        self.assertEqual(len(entries), 120)
+        for g in T.GAN:
+            for z in T.ZHI:
+                self.assertIn(g + z, entries)
+        for key, entry in entries.items():
+            self.assertTrue(entry.get('raw'), key)
+            self.assertTrue(entry.get('uses'), key)
+            for u in entry['uses']:
+                for g in u.get('gans', []):
+                    self.assertIn(g, T.GAN, key)
+
+    def test_tiaohou_spot_checks(self):
+        data = json.loads((self.lore / 'tiaohou.json').read_text(encoding='utf-8'))
+        e = data['entries']
+        self.assertEqual([u['gans'] for u in e['甲寅']['uses']], [['丙'], ['癸']])
+        self.assertEqual([u['gans'] for u in e['庚寅']['uses']], [['戊'], ['丙', '甲'], ['丁', '壬']])
+        # 原表的非天干笔误照录 + 校记
+        self.assertIn('note', e['辛午'])
+        self.assertIn('巳', e['辛午']['raw'])
+        self.assertIn('note', e['辛酉'])
+        self.assertEqual(e['癸丑']['uses'][1]['extra'], '夜生贵')
+
+    def test_tiaohou_lookup_on_chart(self):
+        th = bazi.analysis.tiaohou(self.c)
+        self.assertEqual(th['key'], '癸卯')
+        self.assertEqual(th['raw'], '1庚2_辛')
+        self.assertIn('庚', th['text'])
+        self.assertIn('辛', th['text'])
+        self.assertEqual(self.r['facts']['tiaohou']['key'], '癸卯')
+
+    def test_pattern_notes_cover_all_names(self):
+        geju = json.loads((self.lore / 'geju.json').read_text(encoding='utf-8'))['patterns']
+        names = set()
+        for day in T.GAN:
+            for z in T.ZHI:
+                god = T.ten_god(day, T.HIDDEN_STEMS[z][0][0])
+                cs = T.chang_sheng(day, z)
+                if cs == '临官':
+                    names.add('建禄格')
+                elif cs == '帝旺':
+                    names.add('阳刃格' if T.GAN_YANG[day] else '月劫格')
+                else:
+                    names.add(T.TEN_GOD_FULL[god] + '格')
+        self.assertTrue(names <= set(geju), names - set(geju))
+        pnote = bazi.analysis.pattern_note(self.c)
+        self.assertEqual(self.c.pattern['name'], '食神格')
+        self.assertTrue(pnote['xiang'] and pnote['xi'] and pnote['ji'])
+
+    def test_shishen_notes(self):
+        shishen = json.loads((self.lore / 'shishen.json').read_text(encoding='utf-8'))['gods']
+        self.assertEqual(set(shishen), set(T.TEN_GOD_SHORT))
+        for g, info in shishen.items():
+            self.assertEqual(info['full'], T.TEN_GOD_FULL[g])
+            self.assertTrue(info['xiang'], g)
+        gods = bazi.analysis.top_gods(self.r['ten_god_counts'])
+        self.assertLessEqual(len(gods), 4)
+        counts = [g['count'] for g in gods]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        self.assertTrue(all(g['count'] > 0 for g in gods))
+
+    def test_brief_has_knowledge_sections(self):
+        brief = self.r['brief']
+        for s in ('【五、调候（《穷通宝鉴》）】', '十神释义', '释义：月令食神', '宜忌：',
+                  '丁偏财', '【八、所问】'):
+            self.assertIn(s, brief)
+        self.assertIn('不可混为一条', brief)
+        checks = '\n'.join(self.r['self_check'])
+        self.assertIn('调候', checks)
+        self.assertIn('十神释义', checks)
+
+
 class TestRunner(unittest.TestCase):
     def test_compute_ok(self):
         r = bazi_runner.compute({'year': 1995, 'month': 3, 'day': 23, 'hour': 12,

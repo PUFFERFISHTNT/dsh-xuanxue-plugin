@@ -168,6 +168,101 @@ class TestCitations(unittest.TestCase):
         for must in ('yongshen', 'shiying', 'richen', 'wangxiang'):
             self.assertIn(must, ids)
 
+    def test_knowledge_base_schema(self):
+        """citations.json 与 lore/rules-extra.json 的条目完整、when 条件都在已知集合里。"""
+        base = json.loads((ROOT / 'citations.json').read_text(encoding='utf-8'))
+        extra = json.loads((ROOT / 'lore' / 'rules-extra.json').read_text(encoding='utf-8'))
+        known = {
+            'always', 'never', 'dong', 'jing', 'dufa', 'dujing', 'kong', 'po', 'fu',
+            'an', 'ripo', 'jinshen', 'liangxian', 'mu', 'fanfu', 'sanhe', 'xing',
+            'liuhe', 'liuchong', 'chonghe', 'youhun', 'guihun', 'lin', 'rihe', 'yuehe',
+            'richong',
+        }
+        v, p = base['rules'], extra['rules']
+        self.assertGreaterEqual(len(v), 30)
+        self.assertGreaterEqual(len(p), 20)
+        self.assertEqual(len({r['id'] for r in v}), len(v))
+        self.assertEqual(len({r['id'] for r in p}), len(p))
+        for r in v:
+            self.assertTrue(r.get('source') and r.get('quote'), r['id'])
+            self.assertGreater(len(r['quote']), 10, r['id'])
+            self.assertTrue(r.get('when'), r['id'])
+            self.assertTrue(set(r['when']) <= known, (r['id'], r['when']))
+        for r in p:
+            self.assertTrue(r.get('source') and r.get('rule'), r['id'])
+            self.assertTrue(r.get('when'), r['id'])
+            self.assertTrue(set(r['when']) <= known, (r['id'], r['when']))
+
+    def test_new_when_flags_pull_rules(self):
+        cases = {
+            'jing': 'dongjing',
+            'dufa': 'dufa',
+            'an': 'an',
+            'ripo': 'richong',
+            'jinshen': 'jinshen',
+            'liangxian': 'liangxian',
+            'mu': 'suiguimu',
+            'fanfu': 'fanfu',
+            'sanhe': 'sanhe',
+            'xing': 'sanxing',
+            'liuhe': 'liuhe',
+            'liuchong': 'liuchong',
+            'youhun': 'youhun',
+            'guihun': 'youhun',
+            'lin': 'linriyue',
+            'rihe': 'liuhe',
+            'yuehe': 'liuhe',
+            'fu': 'feifu',
+            'dong': 'huaji',
+        }
+        for flag, must in cases.items():
+            v, _ = A.pick_citations({flag})
+            self.assertIn(must, [x['id'] for x in v], flag)
+        _, p = A.pick_citations({'liangxian'})
+        self.assertIn('liangxian_qu', [x['id'] for x in p])
+        _, p = A.pick_citations({'mu'})
+        self.assertIn('mu_rule', [x['id'] for x in p])
+
+
+def cast_at(params, date, matter='求财'):
+    n = Najia(2).compile(params=list(params), date=date, guaci=False)
+    return A.build(n, GUACI, matter=matter)
+
+
+class TestFlags(unittest.TestCase):
+    DATE = (2026, 12, 17, 12, 0)   # 丙午年 庚子月 乙丑日 壬午时，旬空戌亥
+
+    def test_static_qian_is_jing_and_liuchong(self):
+        r = cast_at([1, 1, 1, 1, 1, 1], self.DATE)
+        flags = set(r['facts']['flags'])
+        self.assertTrue({'jing', 'liuchong', 'chonghe'} <= flags)
+        self.assertNotIn('dong', flags)
+        self.assertIn('dongjing', r['facts']['citations']['verbatim'])
+
+    def test_one_moving_line_is_dufa_and_sanhe(self):
+        # 乾为天初爻动：子动，与三爻辰、五爻申合成水局
+        r = cast_at([3, 1, 1, 1, 1, 1], self.DATE)
+        flags = set(r['facts']['flags'])
+        self.assertTrue({'dong', 'dufa', 'sanhe'} <= flags)
+        self.assertNotIn('jing', flags)
+        self.assertIn('dufa', r['facts']['citations']['verbatim'])
+        self.assertIn('sanhe', r['facts']['citations']['verbatim'])
+
+    def test_fu_po_and_brief_lists_flags(self):
+        r = cast_at([3, 2, 3, 2, 1, 2], self.DATE)
+        flags = set(r['facts']['flags'])
+        self.assertTrue({'dong', 'fu', 'po'} <= flags)
+        self.assertIn('卦况：', r['brief'])
+        self.assertIn('feifu', r['facts']['citations']['verbatim'])
+        self.assertIn('yuepo', r['facts']['citations']['verbatim'])
+
+    def test_liangxian_when_primary_appears_twice(self):
+        # 风地观（求财）：卦中妻财两现
+        r = cast_at([2, 2, 2, 2, 1, 1], self.DATE, matter='求财')
+        self.assertIn('liangxian', r['facts']['flags'])
+        self.assertIn('liangxian', r['facts']['citations']['verbatim'])
+        self.assertIn('liangxian_qu', r['facts']['citations']['paraphrase'])
+
 
 class TestEndToEnd(unittest.TestCase):
     def test_runner_returns_brief(self):
