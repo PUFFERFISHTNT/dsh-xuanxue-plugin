@@ -4,7 +4,7 @@
 //   2. 插件目录加载 index.mjs（host-plane），index.mjs 复用本文件的 registerLiuyao()。
 // 运行环境自包含：python 路径自动解析 —— 优先本目录 .venv（缺失时自动创建并
 // 安装 requirements.txt，镜像自动回退），也支持 config.pythonPath 显式指定。
-// 排盘逻辑来自本目录捆绑的 najia 模块（经 liuyao.py 调用），并对生成的
+// 排盘逻辑来自 xuanxue.liuyao（经 liuyao.py 调用），并对生成的
 // 卦象文本做“网址/乱码”检查修复。
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, appendFileSync } from 'node:fs'
@@ -72,11 +72,11 @@ function appendSelfCastLog(entry) {
 // 工具与两种提示词各自守卫，并注册到各自的挂载平面上，互不覆盖：
 //   - 工具：全局一次（host-plane 挂载时注册），任何会话都能调用；
 //   - hint：一句话能力提示，全局一次 —— 标准模式只看到它；
-//   - full：完整解卦规范，只在六爻预设的上下文里注册 —— 标准模式看不到。
-const TOOL_GUARD = Symbol.for('dsh.liuyao.tool.registered')
-const HINT_GUARD = Symbol.for('dsh.liuyao.prompt.hint')
-const FULL_GUARD = Symbol.for('dsh.liuyao.prompt.full')
-const SELF_GUARD = Symbol.for('dsh.liuyao.prompt.selfcast')
+//   - full：完整解卦规范，只在玄学预设的上下文里注册 —— 标准模式看不到。
+const TOOL_GUARD = Symbol.for('dsh.xuanxue.liuyao.tool.registered')
+const HINT_GUARD = Symbol.for('dsh.xuanxue.liuyao.prompt.hint')
+const FULL_GUARD = Symbol.for('dsh.xuanxue.liuyao.prompt.full')
+const SELF_GUARD = Symbol.for('dsh.xuanxue.liuyao.prompt.selfcast')
 
 // ── 卦象文本检查/修复 ────────────────────────────────────────────────────────
 function sanitizeLiuyaoText(text) {
@@ -426,7 +426,7 @@ export function registerLiuyao(ctx, config) {
 
     // 后台预热 Python 环境（首次加载即开始，不阻塞启动）
     void pythonReady(cfg).catch((err) => {
-      try { console.error('[dsh-liuyao] 环境预热失败（工具首次调用时会重试）:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
+      try { console.error('[dsh-xuanxue] 环境预热失败（工具首次调用时会重试）:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
     })
   }
 
@@ -475,7 +475,7 @@ function apply(ctx, config) {
   try {
     return registerLiuyao(ctx, config)
   } catch (err) {
-    try { console.error('[dsh-liuyao] 注册失败:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
+    try { console.error('[dsh-xuanxue] 注册失败:', err && err.message ? err.message : String(err)) } catch { /* noop */ }
     return { registered: false }
   }
 }

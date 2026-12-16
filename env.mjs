@@ -1,9 +1,9 @@
-// env.mjs — 六爻插件自包含 Python 环境供给（self-contained environment provisioning）。
+// env.mjs — 玄学综合插件自包含 Python 环境供给（self-contained environment provisioning）。
 //
 // 插件/预设加载后不需要用户手动 pip install：本模块负责
 //   1. 探测系统 Python（>= 3.10）；
 //   2. 在插件目录内创建 .venv（venv 与源码同目录，随插件走，不污染系统环境）；
-//   3. pip 安装 requirements.txt（lunar-python lunarcalendar arrow jinja2），
+//   3. pip 安装 requirements.txt（lunar-python lunarcalendar arrow jinja2 numpy pillow），
 //      默认官方 PyPI，失败自动回退清华 / 阿里云镜像（国内网络友好）；
 //   4. 校验依赖可导入并写入 ready 标记，之后每次调用走秒级快路径。
 // 同一目录的并发 ensure 只执行一次（single-flight）。
@@ -17,7 +17,7 @@ export const PYTHON_MIN = [3, 10]
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REQUIREMENTS_PATH = path.join(MODULE_DIR, 'requirements.txt')
 
-const MARKER = '.dsh-liuyao-ready.json'
+const MARKER = '.dsh-xuanxue-ready.json'
 const REQUIRED_MODULES = ['lunar_python', 'lunarcalendar', 'arrow', 'jinja2', 'numpy', 'PIL']
 
 /** venv 内 python 可执行文件路径（.venv 位于 envRoot 下） */
@@ -123,7 +123,7 @@ export function ensureEnv(opts) {
 
 const pending = new Map()
 function defaultLog(msg) {
-  try { console.error(`[dsh-liuyao] ${msg}`) } catch { /* noop */ }
+  try { console.error(`[dsh-xuanxue] ${msg}`) } catch { /* noop */ }
 }
 
 async function doEnsure({ envRoot, requirements, force, log }) {

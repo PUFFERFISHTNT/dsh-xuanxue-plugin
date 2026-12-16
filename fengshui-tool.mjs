@@ -54,9 +54,10 @@ const FENGSHUI_HINT_PROMPT = [
 
 function resolveConfig(config) {
   const cfg = config || {}
+  const level = cfg.prompt === 'none' ? 'none' : (cfg.prompt === 'full' ? 'full' : null)
   return {
     pythonPath: typeof cfg.pythonPath === 'string' && cfg.pythonPath.trim() ? cfg.pythonPath.trim() : '',
-    prompt: cfg.fengshuiPrompt === 'none' ? 'none' : (cfg.fengshuiPrompt === 'full' ? 'full' : 'hint'),
+    prompt: level || (cfg.fengshuiPrompt === 'none' ? 'none' : (cfg.fengshuiPrompt === 'full' ? 'full' : 'hint')),
   }
 }
 

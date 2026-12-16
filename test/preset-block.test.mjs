@@ -56,13 +56,18 @@ await check('persona.prefix 是单行，且不含插件行/注释等 YAML 残留
   assert.ok(prefix.includes('{{model}}'), 'prefix 应保留官方模板的模型变量')
 })
 
-// ── 2) tool-liuyao 行必须传 config.prompt=full ───────────────────────────────
-await check('预设的 tool-liuyao 行传 config.prompt=full（完整解卦规范只在预设内注册）', () => {
-  assert.match(
-    BLOCK,
-    /- id: tool-liuyao\n {12}name: 'dsh-liuyao-plugin\/liuyao-tool\.mjs'\n {12}config:\n {14}prompt: full/,
-    'tool-liuyao 行应带 config.prompt=full',
-  )
+// ── 2) 三套工具行必须传 config.prompt=full ───────────────────────────────────
+await check('预设的 tool-liuyao / tool-bazi / tool-fengshui 行传 config.prompt=full', () => {
+  for (const [id, file] of [
+    ['tool-liuyao', 'liuyao-tool.mjs'],
+    ['tool-bazi', 'bazi-tool.mjs'],
+    ['tool-fengshui', 'fengshui-tool.mjs'],
+  ]) {
+    const re = new RegExp(
+      `- id: ${id}\\n {12}name: 'dsh-xuanxue-plugin\\/${file.replace('.', '\\.')}'\\n {12}config:\\n {14}prompt: full`,
+    )
+    assert.match(BLOCK, re, `${id} 行应带 config.prompt=full 且指向 dsh-xuanxue-plugin/${file}`)
+  }
 })
 
 // ── 3) 结构完整性：列出零下的插件行都不得被吸进标量 ──────────────────────────
@@ -78,16 +83,18 @@ await check('所有列 0 的插件行都在标量之外（无结构塌陷）', (
   }
 })
 
-// ── 4) 与官方模板对齐：插件数量一致，无重复 id（只多 tool-liuyao）────────────
-await check('插件集合与官方 standard 模板一致，只多一个 tool-liuyao，无重复 id', () => {
+// ── 4) 与官方模板对齐：插件数量一致，无重复 id（只多三个玄学工具）──────────
+await check('插件集合与官方 standard 模板一致，只多三个玄学工具，无重复 id', () => {
   const tpl = fs.readFileSync(path.join(ROOT, 'agent-preset', 'standard-official.patch.yml'), 'utf8')
   // 模板自身的预设行（`- id: preset-standard`）不是插件行，从 plugins: 之后开始取
   const pluginPart = (text) => text.slice(text.indexOf('\n        plugins:\n'))
   const idOf = (text) => [...text.matchAll(/^\s*- id: ([\w-]+)$/gm)].map((m) => m[1])
   const blockIds = idOf(pluginPart(BLOCK))
   const tplIds = idOf(pluginPart(tpl))
-  assert.equal(blockIds.length, tplIds.length + 1, `插件行数应为模板 +1，实际 模板${tplIds.length} / 块${blockIds.length}`)
-  assert.ok(blockIds.includes('tool-liuyao'), '块内应有 tool-liuyao')
+  assert.equal(blockIds.length, tplIds.length + 3, `插件行数应为模板 +3，实际 模板${tplIds.length} / 块${blockIds.length}`)
+  for (const id of ['tool-liuyao', 'tool-bazi', 'tool-fengshui']) {
+    assert.ok(blockIds.includes(id), `块内应有 ${id}`)
+  }
   const once = (arr) => arr.filter((v, i) => arr.indexOf(v) === i)
   assert.deepEqual(once(blockIds), blockIds, '插件 id 不得重复')
   // 模板里的每一项都必须在块里
@@ -96,15 +103,16 @@ await check('插件集合与官方 standard 模板一致，只多一个 tool-liu
 })
 
 // ── 5) 预设元数据 ────────────────────────────────────────────────────────────
-await check('预设行 id/order 正确（preset-liuyao / id: liuyao / order: 5）', () => {
+await check('预设行 id/order 正确（preset-xuanxue / id: xuanxue / order: 5）+ 名称为玄学综合助手', () => {
   assert.match(BLOCK, new RegExp(`- id: ${OFFICIAL_PRESET_ROW}\\n`))
   assert.match(BLOCK, new RegExp(`\\n {8}id: ${PRESET_ID}\\n`))
   assert.match(BLOCK, /\n {8}order: 5\n/)
+  assert.match(BLOCK, /\n {8}name: 玄学综合助手\n/)
 })
 
 // ── 6) 部署幂等 + CRLF 归一化（在临时目录里跑真实 deploy 路径）───────────────
 await check('部署：干净档 append 后结构完好，复跑返回 already-in-patch', () => {
-  const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'liuyao-preset-'))
+  const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'xuanxue-preset-'))
   const dir = path.join(tmp, 'profiles', 'desktop')
   fs.mkdirSync(dir, { recursive: true })
   const target = path.join(dir, 'cordis.patch.yml')
@@ -113,6 +121,8 @@ await check('部署：干净档 append 后结构完好，复跑返回 already-in
   assert.equal(r1.deployed, true, '首次部署应写入')
   const written = fs.readFileSync(target, 'utf8')
   assert.ok(written.includes('tool-liuyao'), '写入内容应含 tool-liuyao')
+  assert.ok(written.includes('tool-bazi'), '写入内容应含 tool-bazi')
+  assert.ok(written.includes('tool-fengshui'), '写入内容应含 tool-fengshui')
   // 写出的块必须干净：prefix 单行、插件行在标量之外
   const lines = written.split('\n')
   const pIdx = lines.findIndex((l) => /^ {14}prefix: /.test(l))
@@ -143,8 +153,11 @@ await check(`真实 YAML 解析（js-yaml${yaml ? '' : ' 不可用 → 跳过'}�
   assert.ok(persona, '应解析出 persona')
   assert.ok(!persona.config.prefix.includes('\n'), '解析后 prefix 仍应是单行')
   assert.ok(!/maxBytes|agent-instructions/.test(persona.config.prefix), '解析后 prefix 不得含插件行文本')
-  const tool = cfg.plugins.find((p) => p.id === 'tool-liuyao')
-  assert.deepEqual(tool.config, { prompt: 'full' })
+  for (const id of ['tool-liuyao', 'tool-bazi', 'tool-fengshui']) {
+    const tool = cfg.plugins.find((p) => p.id === id)
+    assert.ok(tool, `应解析出 ${id}`)
+    assert.deepEqual(tool.config, { prompt: 'full' })
+  }
 })
 
 // ── 输出 ──────────────────────────────────────────────────────────────────

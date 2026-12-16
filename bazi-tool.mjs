@@ -63,9 +63,10 @@ const BAZI_HINT_PROMPT = [
 
 function resolveConfig(config) {
   const cfg = config || {}
+  const level = cfg.prompt === 'none' ? 'none' : (cfg.prompt === 'full' ? 'full' : null)
   return {
     pythonPath: typeof cfg.pythonPath === 'string' && cfg.pythonPath.trim() ? cfg.pythonPath.trim() : '',
-    prompt: cfg.baziPrompt === 'none' ? 'none' : (cfg.baziPrompt === 'full' ? 'full' : 'hint'),
+    prompt: level || (cfg.baziPrompt === 'none' ? 'none' : (cfg.baziPrompt === 'full' ? 'full' : 'hint')),
   }
 }
 

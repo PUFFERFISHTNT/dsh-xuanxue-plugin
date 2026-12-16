@@ -1,9 +1,9 @@
-// dsh-liuyao-plugin —— 六爻起卦插件入口（host-plane）。
+// dsh-xuanxue-plugin —— 玄学综合插件入口（host-plane）：六爻 + 八字 + 风水。
 // 装入插件目录后由 profile 的 cordis.patch.yml 挂载（与 dsh-vpn 同机制）：
-//   - 注册全局 `liuyao_qigua` 工具 + `liuyao:analysis` 解卦提示词（所有 agent 可见，
-//     通过 registerLiuyao 的全局守卫与 preset 加载去重）；
+//   - 注册全局 `liuyao_qigua` / `bazi_chart` / `fengshui_kanyu` 三个工具及对应提示词
+//     （所有 agent 可见，通过各 register* 的全局守卫与 preset 加载去重）；
 //   - 后台预热本目录 .venv（缺失自动创建并 pip 安装依赖，镜像自动回退）；
-//   - 自动把内置 agent 预设部署到 harness/.agent-presets/liuyao（幂等），
+//   - 自动把内置 agent 预设部署到 harness/.agent-presets/xuanxue（幂等），
 //     因此「AI 读取本仓库 / 插件一装上」环境与预设即自动就绪。
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,11 +15,11 @@ import { deployPresetBestEffort } from './preset.mjs'
 
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 
-const name = 'dsh-liuyao-plugin'
+const name = 'dsh-xuanxue-plugin'
 const inject = ['tools', 'systemPrompt']
 
 function log(label, err) {
-  try { console.error(`[dsh-liuyao] ${label}:`, err && err.message ? err.message : String(err)) } catch { /* noop */ }
+  try { console.error(`[dsh-xuanxue] ${label}:`, err && err.message ? err.message : String(err)) } catch { /* noop */ }
 }
 
 function apply(ctx, config = {}) {
@@ -50,9 +50,8 @@ function apply(ctx, config = {}) {
     log('环境预热启动失败', err)
   }
 
-  // 3) 自动部署 agent 预设（幂等；重启后 .agent-presets/liuyao 生效）
-  //    config.preset === false 时不部署（2026-12-16：旧的「六爻起卦助手」预设已移除，
-  //    全局 liuyao_qigua 工具照常注册；设 false 防止下次加载又把预设写回去）。
+  // 3) 自动部署 agent 预设（幂等；重启后 .agent-presets/xuanxue 生效）
+  //    config.preset === false 时不部署（全局三工具照常注册；设 false 可防止下次加载又把预设写回去）。
   if (config.preset !== false) {
     try {
       void deployPresetBestEffort({ sourceDir: PLUGIN_DIR })
