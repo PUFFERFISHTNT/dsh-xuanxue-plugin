@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "note": "六爻断卦规则的引文出处。quote 为原文摘录（长段以……节略），source 为书名·篇名。生僻/存异文的条目在 note 里写明。核校日期 2026-12-04。 when 字段：解卦时按卦中实际情况挑引文（always / dong 有动爻 / kong 用神旬空 / po 月破）。",
+  "rules": [
+    {
+      "id": "yongshen",
+      "topic": "取用神",
+      "source": "《增删卜易·用神章第八》",
+      "quote": "占父母，即以卦中之父母爻为用神。……占功名、占官府……皆以官鬼爻为用神。",
+      "note": "清·野鹤老人撰，李文辉增删。余仿此：兄弟、妻财、子孙各以其爻为用神。",
+      "url": "https://www.shidianguji.com/zh/book/XYXZSBY/chapter/1lzxsn553j3n6",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "shiying",
+      "topic": "世应",
+      "source": "《黄金策·总断千金赋》（《卜筮正宗》卷四）",
+      "quote": "世为己，应为人，大宜契合；世爻受制，岂宜自己之谋。",
+      "note": "《增删卜易》卷二亦云：「自占吉凶者，以世爻为用神。」",
+      "url": "https://www.shidianguji.com/book/HY1439/chapter/1m70sj7mpcaar",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "dongyao",
+      "topic": "动爻",
+      "source": "《增删卜易·月破章第二十七》",
+      "quote": "神兆机于动。事之无吉无凶，则不动矣；既动则有祸福之基。",
+      "note": "动爻为事机所在，静爻主常、动爻主变。",
+      "url": "https://www.shidianguji.com/zh/book/XYXZSBY/chapter/1lzxsny7d9fk9",
+      "when": [
+        "dong"
+      ]
+    },
+    {
+      "id": "dongbian",
+      "topic": "动变生克",
+      "source": "《增删卜易》卷二",
+      "quote": "世爻发动，动而必变。变出巳午之火，谓之回头生世；变出寅卯之木，谓之回头克世。",
+      "note": "变爻回头生克、化进神/化退神，皆据此推。",
+      "url": "https://www.shidianguji.com/book/XYXZSBY/chapter/1lzxsn553hcfm",
+      "when": [
+        "dong"
+      ]
+    },
+    {
+      "id": "richen",
+      "topic": "月建日辰",
+      "source": "《黄金策·总断千金赋》",
+      "quote": "日辰为六爻之主宰，喜其灭项以安刘；月建乃万卦之提纲，岂可助桀而为虐。",
+      "note": "异文一作「月建乃万卜之提纲」。月建看旺衰月破，日辰看生克冲合。",
+      "url": "https://zh.wikisource.org/zh-hant/黃金策",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "yuejiang",
+      "topic": "月将（月建）",
+      "source": "《增删卜易·月将章第十六》",
+      "quote": "月将即是月建，又为月令。掌一月之权，司三旬之令。……爻逢月合而有用，爻逢月破而无功。",
+      "note": "月建入卦、月合、月破皆出于此章。",
+      "url": "https://zh.wikisource.org/zh-hans/增删卜易/16",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "wangxiang",
+      "topic": "四时旺相",
+      "source": "《增删卜易·四时旺相章第十五》",
+      "quote": "正月寅为月建，寅木旺，卯木次之。……正二月木为旺，火为相，其余金、水、土俱作休囚。",
+      "note": "旺相休囚死以月令为准；余月仿此。",
+      "url": "https://www.shidianguji.com/book/XYXZSBY/chapter/1lzxsn553lws2",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "xunkong",
+      "topic": "旬空",
+      "source": "《增删卜易·旬空章第二十六》",
+      "quote": "甲子旬中戌亥空……旺不为空，动不为空，有日建动爻生扶者不为空。",
+      "note": "旬空有真空、假空、动空、冲空、填空；旺相生动者不作空论。",
+      "url": "https://zh.wikisource.org/zh-hans/增删卜易/26",
+      "when": [
+        "kong"
+      ]
+    },
+    {
+      "id": "yuepo",
+      "topic": "月破",
+      "source": "《增删卜易·月破章第二十七》",
+      "quote": "正申、二酉，三戌、四亥，五子、六丑，七寅、八卯，九辰、十巳，十一午、十二未，月建冲之为月破。",
+      "note": "出月不破，逢合、逢填实之日不破；静而不动又无生助者，到底而破。",
+      "url": "https://www.shidianguji.com/zh/book/XYXZSBY/chapter/1lzxsny7d9fk9",
+      "when": [
+        "po"
+      ]
+    },
+    {
+      "id": "liushen",
+      "topic": "六神",
+      "source": "《增删卜易·六神章第十八》",
+      "quote": "诸书无不以青龙为吉，白虎为凶。……乃附和之神也。卦之吉者，逢青龙而更吉；卦之凶者，逢虎蛇而更凶。",
+      "note": "六神以日干起：甲乙青龙、丙丁朱雀、戊勾陈、己螣蛇、庚辛白虎、壬癸玄武。",
+      "url": "https://www.shidianguji.com/mid-page/7543003295163580454",
+      "when": [
+        "always"
+      ]
+    },
+    {
+      "id": "dayan",
+      "topic": "大衍起卦",
+      "source": "《周易·系辞上传》",
+      "quote": "大衍之数五十，其用四十有九。分而为二以象两，挂一以象三，揲之以四以象四时，归奇于扐以象闰；五岁再闰，故再扐而后挂。",
+      "note": "「是故四营而成易，十有八变而成卦。」三变成爻，六爻共十八变。",
+      "url": "https://www.shidianguji.com/book/SK0020/chapter/1jzk1mbcr0jyh",
+      "when": [
+        "never"
+      ]
+    }
+  ]
+}

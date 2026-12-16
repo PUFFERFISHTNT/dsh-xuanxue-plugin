@@ -1,0 +1,62 @@
+{
+  "name": "dsh-liuyao-plugin",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness 六爻起卦插件：自包含 Python 环境的 host-plane 工具插件，注册全局 liuyao_qigua 工具（大衍/铜钱/时间/指定五种起卦）+ 解卦材料包（取用神、旺衰合参、应期、带出处的引文、核对清单）+ 自占开关。",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "liuyao",
+    "liu-yao",
+    "i-ching",
+    "divination",
+    "najia"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PUFFERFISHTNT/dsh-liuyao-plugin.git"
+  },
+  "homepage": "https://github.com/PUFFERFISHTNT/dsh-liuyao-plugin",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./liuyao-tool.mjs": "./liuyao-tool.mjs",
+    "./env.mjs": "./env.mjs",
+    "./preset.mjs": "./preset.mjs",
+    "./setup.mjs": "./setup.mjs",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "index.mjs",
+    "liuyao-tool.mjs",
+    "liuyao.py",
+    "guaci-fixed.json",
+    "citations.json",
+    "requirements.txt",
+    "env.mjs",
+    "preset.mjs",
+    "setup.mjs",
+    "cordis.patch.yml",
+    "najia",
+    "agent-preset",
+    "README.md",
+    "lore",
+    "scripts"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs"
+  }
+}
