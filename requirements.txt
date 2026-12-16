@@ -2,3 +2,5 @@ lunar-python
 lunarcalendar
 arrow
 jinja2
+colorama
+bidict
