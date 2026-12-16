@@ -31,6 +31,28 @@
 
 ---
 
+## 🆕 v0.5.0：排盘代码重写（xuanxue.liuyao）+ 逐卦对拍
+
+排盘那一套（纳甲、世应、六亲、六神、伏神、变卦）从头按自己的写法重写了一遍，
+放在 `xuanxue/liuyao/`：`tables.py`（死表）、`calendar.py`（干支/旬空/农历，按时辰缓存）、
+`board.py`（八宫卦序表生成 64 卦的世应宫位）、`qigua.py`（大衍/铜钱/时间起卦）、
+`render.py`（纯字符串渲染，不再依赖 jinja2）。旧 `najia/` 只留一层兼容壳，旧测试原样能跑。
+
+**结果和旧版逐盘一致**（对拍脚本 `tools/diff_paipan.py`，旧版 v0.4.0 当 oracle）：
+
+| 对拍 | 盘数 | 比什么 | 差异 |
+| --- | --- | --- | --- |
+| A 64 卦 × 64 种动爻组合 | 4,096 | 全字段 + 渲染文本逐字 | 0 |
+| B 64 卦 × 60 日干支 | 3,840 | 六神 / 旬空 / 日干支 | 0 |
+| C 时间起卦 2025–2027 每天 12 时辰 | 13,140 | 全字段 + 文本 | 0 |
+| D 全格 64 × 64 × 60 | 245,760 | 全字段 | 0 |
+
+`tests/golden/paipan.json` 存了这份指纹，不依赖旧版也能防回归（`test/test_golden.py`）。
+解卦提示词（`ANALYSIS_PROMPT`）也按「取用神 → 月建日辰 → 旬空月破 → 动变回头 → 伏神世应 → 落回所问」
+的顺序重写了一遍。
+
+---
+
 ## 🆕 v0.4.0：解卦材料包（少解错）+ 自占开关
 
 这一版不加花哨断语，只做一件事：**把「解卦解错」的空间压下去**。
@@ -183,6 +205,9 @@ dsh-liuyao-plugin/
 ├── preset.mjs         # agent 预设部署（幂等，保留已有 .venv）
 ├── setup.mjs          # 一键自举：环境 + 插件目录安装 + profile 挂载 + 预设部署
 ├── liuyao.py          # 排盘封装脚本（被工具调用；五种起卦法 + 引文附录）
+├── xuanxue/liuyao/    # 重写后的六爻引擎：tables / calendar / board / qigua / render / analysis
+├── tools/             # diff_paipan.py（对拍旧版）、make_golden.py（生成指纹）
+├── tests/golden/      # paipan.json（排盘指纹）
 ├── citations.json     # 断卦规则的引文出处（原文档，可加引号）
 ├── lore/              # 解卦用的数据：占类→用神、转述规则（不可当原文引）
 │   ├── yongshen.json  #   占类关键词 → 用神/参看
@@ -192,9 +217,7 @@ dsh-liuyao-plugin/
 ├── state/             # 运行期状态（自占开关与记录，已 gitignore）
 ├── guaci-fixed.json   # 修复后的 64 卦卦辞数据
 ├── requirements.txt   # Python 依赖清单
-├── najia/             # 捆绑的 najia 排盘模块（含排盘模板 standard.tpl）
-│   ├── qigua.py      # 起卦引擎：大衍筮法（十八变）/ 铜钱起卦
-│   └── analysis.py    # 解卦材料包：取用神、旺衰合参、应期、引文检索、核对清单
+├── najia/             # 兼容壳：旧调用点还写 from najia import Najia → 转到 xuanxue.liuyao
 ├── agent-preset/      # 内置 agent 预设（preset.yml + agent.cordis.yml，无绝对路径）
 ├── test/              # 回归测试（preset-block.test.mjs + test_qigua.py + qigua.test.mjs）
 ├── cordis.patch.yml   # bundle 安装方式的挂载 patch
@@ -286,6 +309,7 @@ npm test
 - `test/preset-block.test.mjs`：官方预设块 YAML 结构回归（零依赖）。
 - `test/test_qigua.py`：17 项起卦/排盘/引文测试——大衍取值域与十八变的归奇数、2 万卦分布与理论值、
   种子复现、五种起卦法都能出完整卦盘、`manual` 的 1/2/3/4 契约、引文存在、输出无网址/无乱码。
+- `test/test_golden.py`：排盘指纹（64×64 动爻组合、64×60 日干支、时间起卦抽样），挡住重写回归。
 - `test/qigua.test.mjs`：用插件 `.venv` 调起上面这组 Python 测试（没装环境时跳过并提示）。
 
 只跑 Python 部分：`.venv/bin/python -m unittest discover -s test -p 'test_*.py' -v`
