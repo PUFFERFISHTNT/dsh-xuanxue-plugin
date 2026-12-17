@@ -261,6 +261,35 @@ def pick_category(text):
     return best, hits
 
 
+def pick_subject_liuqin(text):
+    """占事里明说的所问之人（六亲）→（六亲名, 命中词）。
+
+    《增删卜易·用神章第八》：占父母即以父母爻为用神，占兄弟即以兄弟爻为用神。
+    规则：扫 subjects.words 里的称谓，取「最后出现的那个」——「弟占兄病」问的是兄，
+    「母占子何日脱厄」问的是子；命中 subjects.self_words（如「梦」走世爻）。
+    没有命中返回 (None, None)，回落到占类。
+    """
+    conf = _load_json(LORE_DIR / 'yongshen.json', {}).get('subjects') or {}
+    for w in conf.get('self_words') or []:
+        if w and w in text:
+            return '世爻', w
+    words = conf.get('words') or {}
+    best = None  # (end, len, qin, word)
+    for qin, ws in words.items():
+        for w in ws:
+            if not w:
+                continue
+            i = text.find(w)
+            while i >= 0:
+                key = (i + len(w), len(w))
+                if best is None or key > (best[0], best[1]):
+                    best = (key[0], key[1], qin, w)
+                i = text.find(w, i + 1)
+    if best is None:
+        return None, None
+    return best[2], best[3]
+
+
 def _rank_candidate(y):
     """同一六亲在卦里出现好几处时，谁优先：动 > 世 > 应 > 不空。"""
     s = 0
@@ -275,20 +304,35 @@ def _rank_candidate(y):
     return s
 
 
-def pick_yongyao(board, cat):
-    """返回（用神爻 或 None, 说明, 伏神 或 None）。"""
-    if not cat:
+def pick_yongyao(board, cat, subject=None, subject_word=None):
+    """返回（用神爻 或 None, 说明, 伏神 或 None）。
+
+    subject 非空（占事明说的所问之人）时优先于占类。
+    """
+    if subject:
+        key = subject
+        if key == '世爻':
+            cand = [y for y in board.yaos if y['is_shi']]
+            note = '占事问自身（「%s」）→ 以世爻为用神' % (subject_word or '自占')
+        elif key == '应爻':
+            cand = [y for y in board.yaos if y['is_ying']]
+            note = '占事明说所问之人「%s」→ 以应爻为用神' % (subject_word or '')
+        else:
+            cand = [y for y in board.yaos if y['liuqin'] == key]
+            note = '占事明说所问之人「%s」→ 以%s为用神' % (subject_word or '', key)
+    elif not cat:
         shi = [y for y in board.yaos if y['is_shi']]
         return (shi[0] if shi else board.yaos[0]), '无占类命中，按「自占以世爻为用神」取世爻', None
-
-    key = cat.get('primary', '世爻')
-    if key == '世爻':
+    elif cat.get('primary', '世爻') == '世爻':
+        key = '世爻'
         cand = [y for y in board.yaos if y['is_shi']]
         note = '占类「%s」以世爻为用神' % cat.get('label', '')
-    elif key == '应爻':
+    elif cat.get('primary', '世爻') == '应爻':
+        key = '应爻'
         cand = [y for y in board.yaos if y['is_ying']]
         note = '占类「%s」以应爻为用神' % cat.get('label', '')
     else:
+        key = cat.get('primary', '世爻')
         cand = [y for y in board.yaos if y['liuqin'] == key]
         note = '占类「%s」以%s为用神' % (cat.get('label', ''), key)
 
@@ -730,7 +774,8 @@ def build(najia, guaci_map=None, matter='', question='', gender=''):
 
     text = ('%s %s' % (matter or '', question or '')).strip()
     cat, hits = pick_category(text)
-    yong, note, fu = pick_yongyao(board, cat)
+    subj_qin, subj_word = pick_subject_liuqin(text)
+    yong, note, fu = pick_yongyao(board, cat, subj_qin, subj_word)
 
     month_zhi = board.gz.get('month', '')[1] if board.gz.get('month') else ''
     day_zhi = board.gz.get('day', '')[1] if board.gz.get('day') else ''
@@ -776,6 +821,7 @@ def build(najia, guaci_map=None, matter='', question='', gender=''):
         'category': ({'id': cat['id'], 'label': cat['label'], 'primary': cat['primary'],
                       'assist': cat.get('assist', []), 'note': cat.get('note', ''),
                       'matched': hits} if cat else None),
+        'subject': {'liuqin': subj_qin, 'word': subj_word},
         'yongshen': {
             'liuqin': (yong or {}).get('liuqin') if yong else (fu or {}).get('liuqin'),
             'ganzhi': (yong or {}).get('ganzhi') if yong else (fu or {}).get('ganzhi'),
@@ -795,14 +841,14 @@ def build(najia, guaci_map=None, matter='', question='', gender=''):
         cat = dict(cat, matched=hits)
     brief = _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
                           level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi,
-                          flags)
-    checks = _self_check(board, yong, fu, der, dong_ci, cat, verbatim)
+                          flags, subj_qin, subj_word)
+    checks = _self_check(board, yong, fu, der, dong_ci, cat, verbatim, subj_qin, subj_word)
     return {'facts': facts, 'brief': brief, 'self_check': checks, 'category': cat}
 
 
 def _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
                   level, level_text, yq, verbatim, para, dong_ci, month_zhi, day_zhi,
-                  flags=None):
+                  flags=None, subj_qin=None, subj_word=None):
     L = []
     A = L.append
     A('【解卦材料包 · 由排盘直接推出，不是模型猜的】')
@@ -829,13 +875,18 @@ def _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
         A('动爻：无（六爻安静）')
     A('')
     A('一、取用神')
+    if subj_qin and subj_qin not in ('世爻', '应爻'):
+        A('所问之人：%s（占事里明说「%s」）——《增删卜易·用神章第八》：占%s即以%s为用神' % (
+            subj_qin, subj_word, subj_qin, subj_qin))
+    elif subj_qin == '世爻':
+        A('所问之人：自身（占事里的「%s」）→ 以世爻为用神' % (subj_word or ''))
     if cat:
         A('占类：%s（命中关键词：%s）' % (cat['label'], '、'.join(cat.get('matched') or []) or '—'))
         A('主用神：%s；参看：%s' % (cat['primary'], '、'.join(cat.get('assist') or []) or '无'))
         if cat.get('note'):
             A('%s' % cat['note'])
     else:
-        A('占类：未命中分类（占问写得太宽），按自占以世爻为用神。')
+        A('占类：未命中分类%s' % ('（按占事所问之人取用神）' if subj_qin else '（占问写得太宽），按自占以世爻为用神。'))
     A('取法：%s' % note)
     if yong:
         A('用神：%s%s（第%d爻，%s）' % (yong['liuqin'], yong['ganzhi'], yong['pos'], yong['label']))
@@ -884,7 +935,7 @@ def _render_brief(board, ben_ci, bian_ci, der, cat, yong, fu, note, rows, score,
     return '\n'.join(L)
 
 
-def _self_check(board, yong, fu, der, dong_ci, cat, verbatim):
+def _self_check(board, yong, fu, der, dong_ci, cat, verbatim, subj_qin=None, subj_word=None):
     """核对清单：写解读时逐条对，任何一条对不上就是解错。"""
     names = [board.name] + ([board.bian_name()] if board.bian_name() else []) + [der['互卦'], der['综卦'], der['错卦']]
     uniq = list(dict.fromkeys([n for n in names if n]))
@@ -902,6 +953,8 @@ def _self_check(board, yong, fu, der, dong_ci, cat, verbatim):
     ]
     if cat:
         checks.append('占类按「%s」取%s；若要改用神，必须写明理由' % (cat['label'], cat['primary']))
+    if subj_qin and subj_qin not in ('世爻', '应爻'):
+        checks.append('占事明说所问之人「%s」→ 用神取%s；若要改用神，必须写明理由' % (subj_word, subj_qin))
     if fu:
         checks.append('用神不上卦，必须说明是伏神、伏在第几爻谁之下，不得直接当作用神在卦中')
     return checks
