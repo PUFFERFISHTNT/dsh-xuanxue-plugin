@@ -249,6 +249,11 @@ npm test
 
 ## 版本记录
 
+### v0.9.4（2026-12-17）六爻应期候选补全（动爻/变爻/元神/忌神/冲空）
+
+- `xuanxue/liuyao/analysis.py` 的 `yingqi_candidates()` 重写：旧版只给「用神值/合/冲 + 旬空出空」4 条；现按《增删卜易·应期章》的轻重排先后、去重取前 6 条：① 用神值/合/冲 → ② 旬空出空/冲空 → ③ 动爻值/变爻值 → ④ 元神值/冲元、忌神值/冲忌。新增 `limit` 参数（默认 6，`limit=0` 全量）。
+- 机械分：应期候选含金标准 46.2% → **77.5%**（前 6 条）/ 84.6%（全量），169 例；取用神与方向一致不动。`tools/liuyaoqa_material_score.py` 增「应期_全量」诊断列；83 条单测全过。
+
 ### v0.9.3（2026-12-17）六爻 LiuyaoQA 回测 + 取用神修准
 
 - 新增 `eval/liuyaoqa/`：234 例卦例题面（`cases.jsonl`）、金标准（`gold.jsonl`）、批卷脚本与 README；`tools/liuyaoqa_{build,gold,eval,score,material_score}.py`。

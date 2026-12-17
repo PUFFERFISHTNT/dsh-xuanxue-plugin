@@ -567,13 +567,22 @@ def verdict_of(score):
 
 
 # ── 应期 ────────────────────────────────────────────────────────────────────
-def yingqi_candidates(board, item):
-    """按日计给候选应期：值、合、冲，加出空。只给地支与最近日期，不承诺。"""
+def yingqi_candidates(board, item, limit=6):
+    """按日计给候选应期，按「值/合/冲」的轻重排先后，只给地支与最近日期，不承诺。
+
+    来源依《增删卜易·应期章》一路的取法，排先后：
+      1) 用神本身：临值、相合、被冲（静而旺待值，合住待冲，被冲待合）
+      2) 用神旬空：出空、冲空（冲空则实）
+      3) 动爻 / 变爻：临值之日（动而应，变爻为事之归处）
+      4) 元神 / 忌神：临值、被冲（生用者值日得力，克用者值日见凶）
+    """
     out = []
     if not item:
         return out
     zhi = item['zhi']
+    wx = item.get('wx', '')
     idx = _jiazi_index(board.gz.get('day', ''))
+
     raw = [
         ('值', zhi, '用神%s临值之日' % zhi),
         ('合', HE.get(zhi, ''), '与用神%s相合之日' % zhi),
@@ -582,10 +591,33 @@ def yingqi_candidates(board, item):
     if item.get('kong'):
         for z in board.xkong:
             raw.append(('出空', z, '旬空%s出空之日' % board.xkong))
+            raw.append(('冲空', CHONG.get(z, ''), '冲旬空%s之日（冲空则实）' % z))
 
+    dongs = [y for y in board.yaos if y.get('dong')]
+    for y in dongs:
+        raw.append(('动爻', y['zhi'], '动爻%s临值之日' % y['zhi']))
+        b = y.get('bian') or {}
+        if b.get('zhi'):
+            raw.append(('变爻', b['zhi'], '变爻%s临值之日' % b['zhi']))
+
+    sheng_me = {v: k for k, v in SHENG.items()}   # 生我者（元神）
+    ke_me = {v: k for k, v in KE.items()}         # 克我者（忌神）
+    if wx in sheng_me:
+        ys_wx, js_wx = sheng_me[wx], ke_me[wx]
+        for y in board.yaos:
+            if y['wx'] == ys_wx:
+                raw.append(('元神', y['zhi'], '元神%s临值之日' % y['zhi']))
+                raw.append(('冲元', CHONG.get(y['zhi'], ''), '冲元神%s之日' % y['zhi']))
+            elif y['wx'] == js_wx:
+                raw.append(('忌神', y['zhi'], '忌神%s临值之日' % y['zhi']))
+                raw.append(('冲忌', CHONG.get(y['zhi'], ''), '冲忌神%s之日' % y['zhi']))
+
+    # 去重（同支只留排在最前的那条）
+    seen = set()
     for kind, z, why in raw:
-        if not z:
+        if not z or z in seen:
             continue
+        seen.add(z)
         row = {'kind': kind, 'zhi': z, 'why': why, 'date': ''}
         if idx is not None:
             target = ZHI.index(z)
@@ -596,14 +628,7 @@ def yingqi_candidates(board, item):
                 row['date'] = ''
         out.append(row)
 
-    # 去重（同支只留第一条）
-    seen, uniq = set(), []
-    for r in out:
-        if r['zhi'] in seen:
-            continue
-        seen.add(r['zhi'])
-        uniq.append(r)
-    return uniq[:4]
+    return out[:limit] if limit else out
 
 
 # ── 引文检索 ────────────────────────────────────────────────────────────────
