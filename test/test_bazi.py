@@ -262,12 +262,25 @@ class TestKnowledge(unittest.TestCase):
     def test_brief_has_knowledge_sections(self):
         brief = self.r['brief']
         for s in ('【五、调候（《穷通宝鉴》）】', '十神释义', '释义：月令食神', '宜忌：',
-                  '丁偏财', '【八、所问】'):
+                  '丁偏财', '【十二、所问】'):
             self.assertIn(s, brief)
         self.assertIn('不可混为一条', brief)
+        self.assertIn('【七、大运（十神）】', brief)
+        self.assertIn('【九、流年表】', brief)
+        self.assertIn('【十、六亲取用】', brief)
+        self.assertIn('《子平真诠》成：', brief)
+        self.assertIn('【十一、五行脏腑（取象）】', brief)
+        # 流年表按出生年起 90 年：第一年和最后一年都在
+        self.assertIn('1995 乙亥', brief)
+        self.assertIn('2084 甲辰', brief)
+        # 流年表要标出与四柱/大运的刑冲合会
+        self.assertIn('六冲', brief)
+        self.assertIn('大运', brief)
         checks = '\n'.join(self.r['self_check'])
         self.assertIn('调候', checks)
         self.assertIn('十神释义', checks)
+        self.assertIn('流年表', checks)
+        self.assertIn('六亲取用', checks)
 
 
 class TestRunner(unittest.TestCase):

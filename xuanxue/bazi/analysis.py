@@ -61,6 +61,105 @@ def pattern_note(chart):
     return (book.get('patterns') or {}).get(chart.pattern['name'])
 
 
+def pattern_rule(chart):
+    """《子平真诠》本条格局的 取用顺逆 / 成 / 败 / 救应；查不到返回 None。"""
+    book = _load_json('ziping.json', {})
+    return (book.get('pattern_rules') or {}).get(chart.pattern['name'])
+
+
+def liuqin_table():
+    """六亲取用表（宫位 + 十神）。"""
+    return _load_json('liuqin.json', {})
+
+
+def zangfu_table():
+    """五行配脏腑（取象）。"""
+    return _load_json('zangfu.json', {})
+
+
+_POS = ('年', '月', '日', '时')
+
+
+def _gan_rel(a, b):
+    out = []
+    if T.GAN_HE.get(a) == b:
+        out.append('合')
+    if T.GAN_CHONG.get(a) == b:
+        out.append('冲')
+    return out
+
+
+def _zhi_rel(a, b):
+    out = []
+    if T.ZHI_LIUHE.get(a) == b:
+        out.append('六合')
+    if T.ZHI_CHONG.get(a) == b:
+        out.append('六冲')
+    if T.ZHI_HAI.get(a) == b:
+        out.append('六害')
+    if T.ZHI_PO.get(a) == b:
+        out.append('相破')
+    if T.ZHI_XING.get(a) == b or T.ZHI_XING.get(b) == a:
+        out.append('相刑')
+    return out
+
+
+def liunian_table(chart, years=90):
+    """流年表：从出生年起逐年算 干支、十神、与四柱及所在大运的刑冲合会。
+
+    这些数全是死表能算的（六十甲子、十神、刑冲合会），不算命、不下判断。
+    """
+    birth = chart.solar['year']
+    dm = chart.day_master
+    natal_zhi = [p.zhi for p in chart.pillars]
+    rows = []
+    for y in range(birth, birth + years):
+        gz = T.JIAZI60[(y - 4) % 60]
+        gan, zhi = gz
+        gan_god = T.TEN_GOD_FULL[T.ten_god(dm, gan)]
+        zhi_god = T.TEN_GOD_FULL[T.ten_god(dm, T.HIDDEN_STEMS[zhi][0][0])]
+        tags = []
+        for i, p in enumerate(chart.pillars):
+            for r in _zhi_rel(zhi, p.zhi):
+                tags.append('%s%s支' % (r, _POS[i]))
+            for r in _gan_rel(gan, p.gan):
+                tags.append('%s%s干' % (r, _POS[i]))
+        for a, b, c, wx in T.ZHI_SANHE:
+            if zhi in (a, b, c):
+                need = [x for x in (a, b, c) if x != zhi]
+                if all(x in natal_zhi for x in need):
+                    tags.append('三合%s局' % wx)
+        for a, b, c, wx in T.ZHI_SANHUI:
+            if zhi in (a, b, c):
+                need = [x for x in (a, b, c) if x != zhi]
+                if all(x in natal_zhi for x in need):
+                    tags.append('三会%s方' % wx)
+        dy = None
+        for d in chart.dayun['pillars']:
+            if d['start_year'] <= y:
+                dy = d
+        if dy:
+            for r in _zhi_rel(zhi, dy['pillar'][1]):
+                tags.append('%s大运' % r)
+            for r in _gan_rel(gan, dy['pillar'][0]):
+                tags.append('%s大运' % r)
+        rows.append({'year': y, 'gz': gz, 'gan_god': gan_god, 'zhi_god': zhi_god,
+                     'tags': tags, 'dayun': dy['pillar'] if dy else ''})
+    return rows
+
+
+def _dayun_gods(chart):
+    """大运十二步的十神（干 / 支本气）。"""
+    out = []
+    for d in chart.dayun['pillars']:
+        gan, zhi = d['pillar'][0], d['pillar'][1]
+        gg = T.TEN_GOD_FULL[T.ten_god(chart.day_master, gan)]
+        zg = T.TEN_GOD_FULL[T.ten_god(chart.day_master, T.HIDDEN_STEMS[zhi][0][0])]
+        out.append('%d岁 %s %s/%s（%d–%d）' % (
+            d['start_age'], d['pillar'], gg, zg, d['start_year'], d['start_year'] + 9))
+    return out
+
+
 def top_gods(counts, n=4):
     """十神分量前 n 位（只取分量 >0 的），附十神释义。"""
     book = _load_json('shishen.json', {})
@@ -77,6 +176,7 @@ def top_gods(counts, n=4):
             'count': counts[g],
             'xiang': info.get('xiang', ''),
             'note': info.get('note', ''),
+            'leixiang': info.get('leixiang', []),
         })
         if len(out) >= n:
             break
@@ -160,7 +260,7 @@ def _current(chart, year):
     return {'year': year, 'dayun': cur, 'liunian': liunian, 'liunian_god': ln_god}
 
 
-def _brief(chart, rendered, ys, counts, cur, matter, th=None, pnote=None, gods=None):
+def _brief(chart, rendered, ys, counts, cur, matter, th=None, pnote=None, gods=None, zrule=None):
     lines = []
     lines.append('【一、命盘】')
     lines.append(rendered)
@@ -187,6 +287,11 @@ def _brief(chart, rendered, ys, counts, cur, matter, th=None, pnote=None, gods=N
     if pnote:
         lines.append('  释义：%s' % pnote.get('xiang', ''))
         lines.append('  宜忌：%s %s' % (pnote.get('xi', ''), pnote.get('ji', '')))
+    if zrule:
+        lines.append('  《子平真诠》取用：%s' % zrule.get('yong', ''))
+        lines.append('  《子平真诠》成：%s' % zrule.get('cheng', ''))
+        lines.append('  《子平真诠》败：%s' % zrule.get('bai', ''))
+        lines.append('  《子平真诠》救应：%s' % zrule.get('jiuying', ''))
     lines.append('')
 
     lines.append('【四、喜用神（%s）】' % ys['method'])
@@ -212,10 +317,15 @@ def _brief(chart, rendered, ys, counts, cur, matter, th=None, pnote=None, gods=N
     if gods:
         lines.append('  十神释义（分量前%d）：' % len(gods))
         for g in gods:
-            lines.append('  · %s %d：%s %s' % (g['full'], g['count'], g['xiang'], g['note']))
+            lx = ('　取象：%s' % '、'.join(g['leixiang'])) if g.get('leixiang') else ''
+            lines.append('  · %s %d：%s %s%s' % (g['full'], g['count'], g['xiang'], g['note'], lx))
     lines.append('')
 
-    lines.append('【七、当前】')
+    lines.append('【七、大运（十神）】')
+    lines.append('  ' + ' · '.join(_dayun_gods(chart)))
+    lines.append('')
+
+    lines.append('【八、当前】')
     if cur['dayun']:
         lines.append('  %d年：大运 %s（%d–%d岁，%d–%d）' % (
             cur['year'], cur['dayun']['pillar'], cur['dayun']['start_age'],
@@ -224,7 +334,37 @@ def _brief(chart, rendered, ys, counts, cur, matter, th=None, pnote=None, gods=N
     lines.append('  流年 %d：%s（%s）' % (cur['year'], cur['liunian'], T.TEN_GOD_FULL[cur['liunian_god']]))
     lines.append('')
 
-    lines.append('【八、所问】')
+    lines.append('【九、流年表】（出生年起 90 年：年份 干支 干十神/支十神；后列与四柱、大运的刑冲合会）')
+    cur_dy = None
+    for r in liunian_table(chart):
+        if r['dayun'] != cur_dy:
+            cur_dy = r['dayun']
+            if cur_dy:
+                d = next(x for x in chart.dayun['pillars'] if x['pillar'] == cur_dy)
+                lines.append('  大运 %s（%d–%d岁，%d–%d）：' % (
+                    cur_dy, d['start_age'], d['start_age'] + 9, d['start_year'], d['start_year'] + 9))
+            else:
+                lines.append('  起运前：')
+        tag = (' ' + ' '.join(r['tags'])) if r['tags'] else ''
+        lines.append('  %d %s %s/%s%s' % (r['year'], r['gz'], r['gan_god'], r['zhi_god'], tag))
+    lines.append('')
+
+    lq = liuqin_table()
+    if lq:
+        lines.append('【十、六亲取用】（宫位 + 十神，两条一起看）')
+        lines.append('  男命：' + '，'.join('%s=%s' % (k, v) for k, v in (lq.get('male') or {}).items()))
+        lines.append('  女命：' + '，'.join('%s=%s' % (k, v) for k, v in (lq.get('female') or {}).items()))
+        lines.append('  宫位：' + '，'.join('%s=%s' % (k, v) for k, v in (lq.get('gong') or {}).items()))
+        lines.append('')
+
+    zf = zangfu_table()
+    if zf:
+        lines.append('【十一、五行脏腑（取象）】')
+        lines.append('  ' + '；'.join('%s=%s（%s）' % (k, v.get('zang', ''), v.get('ti', ''))
+                                     for k, v in (zf.get('wuxing') or {}).items()))
+        lines.append('')
+
+    lines.append('【十二、所问】')
     lines.append('  %s' % (matter or '（未写所问之事：按命盘本身讲，不硬套具体事）'))
     return '\n'.join(lines)
 
@@ -239,6 +379,8 @@ def self_check(chart):
             chart.dayun['pillars'][0]['pillar'] if chart.dayun['pillars'] else '—'),
         '调候用神出自《穷通宝鉴》日主 + 月令表，是寒暖燥湿的另一套口径；与「喜用神（扶抑）」并列引用，不得混成一条，也不得拿调候替换扶抑结论。',
         '十神释义、格局宜忌是古法通说：写喜忌要落回本盘的旺衰与格局；「十神分量」的数字照材料包抄，不得改数。',
+        '应期（何年）先在材料包「流年表」里查选项年份的干支、十神与刑冲合会，再选最直接动到所问星/宫的一年；不凭心算。',
+        '六亲照材料包「六亲取用」的宫位与十神两条一起看；格局成败照《子平真诠》成/败/救应三条逐条核。',
         '结论要落回所问：一句判断 + 一句最大风险，不说「必然」「一定」，不承诺准确率。',
     ]
 
@@ -254,8 +396,9 @@ def build(chart, rendered=None, matter='', question='', year=None):
     cur = _current(chart, year)
     th = tiaohou(chart)
     pnote = pattern_note(chart)
+    zrule = pattern_rule(chart)
     gods = top_gods(counts)
-    brief = _brief(chart, rendered, ys, counts, cur, matter or question, th, pnote, gods)
+    brief = _brief(chart, rendered, ys, counts, cur, matter or question, th, pnote, gods, zrule)
     facts = {
         'day_master': chart.day_master,
         'day_master_wuxing': chart.day_master_wuxing,
@@ -273,6 +416,7 @@ def build(chart, rendered=None, matter='', question='', year=None):
         'liunian': cur['liunian'],
         'tiaohou': {'key': th['key'], 'raw': th['raw'], 'text': th['text']} if th else None,
         'pattern_note': pnote,
+        'pattern_rule': zrule,
         'top_gods': [{'god': g['god'], 'full': g['full'], 'count': g['count']} for g in gods],
     }
     return {'brief': brief, 'self_check': self_check(chart), 'facts': facts,
