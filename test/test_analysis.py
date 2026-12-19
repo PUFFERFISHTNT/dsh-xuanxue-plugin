@@ -263,6 +263,17 @@ class TestFlags(unittest.TestCase):
         self.assertIn('liangxian', r['facts']['citations']['verbatim'])
         self.assertIn('liangxian_qu', r['facts']['citations']['paraphrase'])
 
+    def test_bian_yao_he_candidate(self):
+        # 动爻的变爻逢合也进候选（排最末，前 6 条不挤）
+        n = Najia(2).compile(params=[2, 2, 3, 2, 2, 4], title='求财', guaci=False)
+        board = A.Board(n.data)
+        item = {'zhi': '寅', 'wx': '木', 'kong': False}
+        top = A.yingqi_candidates(board, item)
+        allc = A.yingqi_candidates(board, item, limit=0)
+        self.assertIn(('合变', '戌'), [(c['kind'], c['zhi']) for c in allc])
+        self.assertEqual([c['zhi'] for c in top], [c['zhi'] for c in allc[:6]])
+        self.assertNotIn('合变', [c['kind'] for c in top])
+
 
 class TestEndToEnd(unittest.TestCase):
     def test_runner_returns_brief(self):

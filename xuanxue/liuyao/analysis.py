@@ -871,8 +871,9 @@ def yingqi_candidates(board, item, limit=6):
     来源依《增删卜易·应期章》一路的取法，排先后：
       1) 用神本身：临值、相合、被冲（静而旺待值，合住待冲，被冲待合）
       2) 用神旬空：出空、冲空（冲空则实）
-      3) 动爻 / 变爻：临值之日（动而应，变爻为事之归处）
+      3) 动爻 / 变爻：动爻临值、变爻临值（动而应，变爻为事之归处）
       4) 元神 / 忌神：临值、被冲（生用者值日得力，克用者值日见凶）
+      5) 变爻逢合：补在最末（不挤前面几条，只在全量候选里出现）
     """
     out = []
     if not item:
@@ -909,6 +910,11 @@ def yingqi_candidates(board, item, limit=6):
             elif y['wx'] == js_wx:
                 raw.append(('忌神', y['zhi'], '忌神%s临值之日' % y['zhi']))
                 raw.append(('冲忌', CHONG.get(y['zhi'], ''), '冲忌神%s之日' % y['zhi']))
+    # 变爻逢合排最后：不挤占元神/忌神位，只看全量候选时补一个归处
+    for y in dongs:
+        b = y.get('bian') or {}
+        if b.get('zhi'):
+            raw.append(('合变', HE.get(b['zhi'], ''), '与变爻%s相合之日' % b['zhi']))
 
     # 去重（同支只留排在最前的那条）
     seen = set()
