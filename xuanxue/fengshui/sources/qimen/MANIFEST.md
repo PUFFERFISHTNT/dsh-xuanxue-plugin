@@ -1,6 +1,6 @@
 # sources/qimen 原文庫清單（MANIFEST）
 
-> 目錄：`C:\Users\luziy\.dsh\skills\fengshui-kb\sources\qimen\`　|　抓取日期：**2026-10-10**　|　抓取環境：大陸直連 + 本機代理（維基文庫／識典古籍／qimenpai 均可達）
+> 目錄：`<fengshui-kb>\sources\qimen\`　|　抓取日期：**2026-10-10**　|　抓取環境：大陸直連 + 本機代理（維基文庫／識典古籍／qimenpai 均可達）
 
 本目錄收錄奇門遁甲類古籍原文，供本地知識庫全文檢索（`rg`）。**原文照錄，未改寫、未翻譯、未總結**；繁體來源保持繁體、简体來源保持简体，如兼有兩體則另存 `-简体.md`。
 
@@ -98,9 +98,9 @@
 
 ```powershell
 # 只在奇門原文庫中檢索
-rg -n "陽宅須與宅主生命" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources\qimen"
-rg -n "三奇得使" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources\qimen"
-rg -n "門制其宮" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources\qimen"
+rg -n "陽宅須與宅主生命" "<fengshui-kb>\sources\qimen"
+rg -n "三奇得使" "<fengshui-kb>\sources\qimen"
+rg -n "門制其宮" "<fengshui-kb>\sources\qimen"
 # 找某詞出現在哪幾份文件
-rg -l "烟波釣叟|煙波釣叟" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources\qimen"
+rg -l "烟波釣叟|煙波釣叟" "<fengshui-kb>\sources\qimen"
 ```

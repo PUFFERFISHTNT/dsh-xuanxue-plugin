@@ -15,7 +15,7 @@
 ### 1.1 有户型图（平面图）
 跑 `scripts/jiugong.py`：
 ```powershell
-& "<python>" "C:\Users\luziy\.dsh\skills\fengshui-kb\scripts\jiugong.py" 户型图.png --out 输出目录
+& "<python>" "<fengshui-kb>\scripts\jiugong.py" 户型图.png --out 输出目录
 ```
 原理：位图 → 泛洪填充求外部可达区 → 补集即户型轮廓 → 取最大连通域 → **最小外接矩形** → 严式三等分九宫 → 逐宫覆盖率；同时输出缺口连通域尺寸（米）、太极点、各宫缺失 ASCII 图、叠加标注图。
 

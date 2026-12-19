@@ -1,8 +1,6 @@
 {
   "name": "dsh-xuanxue-plugin",
-  "version": "0.9.5",
-  "private": true,
-  "type": "module",
+  "version": "0.9.6",
   "description": "DeepSeek Harness 玄学综合插件（六爻 + 八字 + 风水）：自包含 Python 环境，注册 liuyao_qigua / bazi_chart / fengshui_kanyu 三个工具 + 解卦/解盘/勘验材料包 + 提示词规范。",
   "keywords": [
     "deepseek",
@@ -24,6 +22,10 @@
     "url": "https://github.com/PUFFERFISHTNT/dsh-xuanxue-plugin.git"
   },
   "homepage": "https://github.com/PUFFERFISHTNT/dsh-xuanxue-plugin",
+  "bugs": {
+    "url": "https://github.com/PUFFERFISHTNT/dsh-xuanxue-plugin/issues"
+  },
+  "type": "module",
   "main": "index.mjs",
   "exports": {
     ".": "./index.mjs",
@@ -39,27 +41,33 @@
   "files": [
     "index.mjs",
     "liuyao-tool.mjs",
+    "bazi-tool.mjs",
+    "fengshui-tool.mjs",
     "liuyao.py",
-    "guaci-fixed.json",
-    "citations.json",
-    "requirements.txt",
+    "bazi.py",
+    "fengshui.py",
     "env.mjs",
     "preset.mjs",
     "setup.mjs",
+    "guaci-fixed.json",
+    "citations.json",
+    "requirements.txt",
     "cordis.patch.yml",
-    "najia",
-    "agent-preset",
+    "najia/**/*.py",
+    "agent-preset/**",
+    "lore/**",
+    "scripts/**",
+    "tools/**/*.py",
+    "xuanxue/**/*.py",
+    "xuanxue/**/*.json",
+    "xuanxue/**/*.md",
+    "xuanxue/**/*.txt",
+    "tests/**",
     "README.md",
-    "lore",
-    "scripts",
-    "bazi.py",
-    "bazi-tool.mjs",
-    "xuanxue",
-    "tools",
-    "tests",
-    "test",
-    "fengshui.py",
-    "fengshui-tool.mjs"
+    "CHANGELOG.md",
+    "LICENSE",
+    "test/**/*.py",
+    "test/**/*.mjs"
   ],
   "dsh": {
     "bundle": {

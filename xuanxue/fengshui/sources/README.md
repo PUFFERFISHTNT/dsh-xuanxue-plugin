@@ -8,11 +8,11 @@
 
 ```powershell
 # 全库关键词（注意简繁混杂，两种写法都搜）
-rg -n "鬼門|鬼门|大游年|大遊年" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources"
+rg -n "鬼門|鬼门|大游年|大遊年" "<fengshui-kb>\sources"
 # 跨行匹配（维基文库存原书行款，关键词常被换行截断）
-rg -U -n "艮方為鬼門" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources"
+rg -U -n "艮方為鬼門" "<fengshui-kb>\sources"
 # 列全部文件与完整性标记
-rg -n "^title:|^completeness:" "C:\Users\luziy\.dsh\skills\fengshui-kb\sources"
+rg -n "^title:|^completeness:" "<fengshui-kb>\sources"
 ```
 
 ## 一、`qimen/` —— 奇门遁甲类（50 件 / 795 KB）

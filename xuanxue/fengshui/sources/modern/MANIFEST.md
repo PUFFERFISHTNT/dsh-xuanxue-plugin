@@ -1,6 +1,6 @@
 # MANIFEST · 北京泛海国际居住区及周边 资料档案
 
-- 归档目录：`C:\Users\luziy\.dsh\skills\fengshui-kb\sources\modern\`
+- 归档目录：`<fengshui-kb>\sources\modern\`
 - 归档日期：2026-10-10（UTC+8）
 - 用途：本地知识库检索底本
 - 获取状态口径：`全文已落盘` / `PDF已落盘` / `节录已落盘` / `仅题录（说明原因）`

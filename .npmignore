@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+state/
+node_modules/
+.git/
+*.log
+.DS_Store
