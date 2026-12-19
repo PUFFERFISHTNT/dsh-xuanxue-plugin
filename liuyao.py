@@ -5,7 +5,7 @@
   current : {}  时间起卦，当前时刻
   datetime: {"year":2025,"month":3,"day":23,"hour":17,"minute":23}
   manual  : {"yao_list":[1,2,3,4,1,2]}  (6 个，自下而上，1=少阳 2=少阴 3=老阳 4=老阴)
-  dayan   : {}  大衍筮法（十八变，系统熵源）；可选 seed（复现用）
+  dayan   : {}  大衍筮法（十八变，随机）；可选 seed（复现用）
   coin    : {}  铜钱起卦（三枚六掷）；可选 seed
 
 结果 JSON（--out）: {"success": true, "text": "...", "method": "...", "cast": "...",

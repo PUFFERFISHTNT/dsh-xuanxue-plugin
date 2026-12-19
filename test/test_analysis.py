@@ -300,7 +300,7 @@ class TestScenario(unittest.TestCase):
         self.assertEqual(r2['facts']['yongshen']['liuqin'], '妻财')
 
     def test_v3_categories_and_subjects(self):
-        """v3（2026-12-20）补的占类与称谓：防患/六畜/孝服/婢仆/古窖/功名优先。"""
+        """补的占类与称谓：防患/六畜/孝服/婢仆/古窖/功名优先。"""
         for text, cid, primary in (
             ('占防患(三占)', 'qubi', '子孙'),
             ('占防流兵', 'qubi', '子孙'),

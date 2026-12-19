@@ -1,4 +1,4 @@
-// test/selfcast.test.mjs — 自占账本 settle 回填的回归测试（2026-12-19 修 bug 后补）
+// test/selfcast.test.mjs — 自占账本 settle 回填的回归测试
 // 运行：node test/selfcast.test.mjs
 // 做法：把 scripts/selfcast.mjs 拷进临时目录（它按脚本自身位置找 state/），
 //       在临时 state/selfcast-log.jsonl 上跑 settle，确认真的写进去了、且没把 _line 写回文件。

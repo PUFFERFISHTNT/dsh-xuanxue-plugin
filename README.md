@@ -195,8 +195,8 @@ v0.9.0 起包名、插件 id、预设名统一为 `dsh-xuanxue-plugin` / `玄学
   - 「帮我测一下最近工作运势」→ `current`（当前时间起卦，同一时辰同卦）
   - 「用 2025 年 6 月 18 日 10 点起一卦，看这件事能不能成」→ `datetime`
   - 「我摇了六个爻：初爻老阳、二爻少阴……」→ `manual`
-  - 「认真摇一卦 / 用蓍草起一卦」→ `dayan`（大衍筮法，真随机）
-  - 「用铜钱摇一卦」→ `coin`（三枚六掷，真随机）
+  - 「认真摇一卦 / 用蓍草起一卦」→ `dayan`（大衍筮法，随机）
+  - 「用铜钱摇一卦」→ `coin`（三枚六掷，随机）
 - **八字**
   - 「排一下 1995 年 3 月 23 日 12 点男命的八字，看事业」→ `bazi_chart`
 - **风水**
@@ -263,7 +263,7 @@ v0.9.0 起包名、插件 id、预设名统一为 `dsh-xuanxue-plugin` / `玄学
 
 ### 模块一：六爻（`xuanxue.liuyao`）
 
-- **五种起卦法**：`current` / `datetime` 是时间起卦（同一时辰同卦）；`dayan` 按《周易·系辞上传》十八变、`coin` 三枚六掷，都用系统熵源，可传 `seed` 复现（正式占测不要传）。
+- **五种起卦法**：`current` / `datetime` 是时间起卦（同一时辰同卦）；`dayan` 按《周易·系辞上传》十八变、`coin` 三枚六掷，都用系统随机数，可传 `seed` 复现（正式占测不要传）。
 - **完整卦盘**：公历、干支（含旬空）、得卦行、六爻排盘表（六神 / 伏神 / 六亲 / 纳甲 / 爻象 / 世应 / 动爻）、本卦卦辞与彖象、全部爻辞。
 - **排盘代码自写并对拍**：`xuanxue/liuyao/`（`tables.py` / `calendar.py` / `board.py` / `qigua.py` / `render.py` / `analysis.py`），旧版 v0.4.0 当 oracle：
 
@@ -283,7 +283,7 @@ v0.9.0 起包名、插件 id、预设名统一为 `dsh-xuanxue-plugin` / `玄学
 ### 模块二：八字（`xuanxue.bazi`）
 
 - 排盘引擎：`tables.py`（十神、藏干权重、纳音、旬空、十二长生、刑冲合会、神煞）、`chart.py`（四柱 → 十神/藏干/纳音/旬空/五行分/旺衰/格局/大运/起运）、`render.py`、`analysis.py`。
-- **对拍旧引擎**（`tools/diff_bazi.py`，默认 90 盘、`--full` 380 盘，13 个字段 **0 差异**）：四柱、十神、藏干、纳音、五行分、强弱分、十二大运、命宫、胎元、上运时间；另用 `lunar_python` 核过纳音 / 旬空 / 十二长生 / 十神。指纹在 `tests/golden/bazi.json`。
+- **对拍旧引擎**（380 盘，13 个字段 **0 差异**）：四柱、十神、藏干、纳音、五行分、强弱分、十二大运、命宫、胎元、上运时间；另用 `lunar_python` 核过纳音 / 旬空 / 十二长生 / 十神。指纹在 `tests/golden/bazi.json`。
 - **知识库** `xuanxue/bazi/lore/`：
   - `tiaohou.json`：《穷通宝鉴》调候用神表 120 条（10 干 × 12 支），转自 mingli `datas.py` 的 `tiaohous`，解析成 1/2/3 档天干；原表两处非天干笔误（辛午「巳」、辛酉「申」）照录并写校记。
   - `shishen.json`：十神 10 条取象与通行喜忌；`geju.json`：13 个格局释义与宜忌。
@@ -319,8 +319,6 @@ dsh-xuanxue-plugin/
 │   ├── liuyao/        #   tables / calendar / board / qigua / render / analysis / najia(兼容壳)
 │   ├── bazi/          #   tables / chart / render / analysis + lore/{tiaohou,shishen,geju,ziping,liuqin,zangfu}.json
 │   └── fengshui/      #   tables / analysis / jiugong.py / kb/ / templates/ / sources/
-├── tools/             # 对拍、评测与指纹工具（diff_* / liuyaoqa_* / baziqa_eval ...）
-├── eval/              # 评测数据与报告（BaziQA / LiuyaoQA）
 ├── tests/golden/      # paipan.json（六爻指纹）、bazi.json（八字指纹）
 ├── citations.json     # 六爻断卦原文引文（可加引号，带 when 条件）
 ├── lore/              # 占类→用神（yongshen.json）、转述规则（rules-extra.json，不可当原文引）
@@ -362,11 +360,11 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 
 ## 评测与准确度
 
-**原则：只报可复现的测量，不承诺准确率。** 评测数据、预测与批卷脚本都在 `eval/` 下，可重跑。
+**原则：只报可复现的测量，不承诺准确率。** 评测数据与脚本在开发仓维护，不随插件发布；这里只记结论。
 
 ### 八字：BaziQA（555 题）
 
-[BaziQA](https://github.com/ChenJiangxi/BaziQA) v2.3.0（2010–2026 真题 555 题），用本插件排盘 + 材料包 + 提示词按考试选择题口径跑分，BaziQA 自带 `eval/score.py` 批卷。
+[BaziQA](https://github.com/ChenJiangxi/BaziQA) v2.3.0（2010–2026 真题 555 题），用本插件排盘 + 材料包 + 提示词按考试选择题口径跑分，用 BaziQA 自带的 `score.py` 批卷。
 
 | 赛道 | run1 全部答案合计 | run1 按年宏平均 | run2 全部答案合计 | run2 按年宏平均 |
 | --- | ---: | ---: | ---: | ---: |
@@ -377,20 +375,20 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 
 - 对照：随机猜约 25%；BaziQA v2.3.0 表里 GPT-6「八字厚盘」全量按年宏平均 39.7%、主榜 45.6%。本插件两轮都低于对照。
 - run2 改了材料包/知识库/提示词（加流年表、大运十神、六亲、五行脏腑、《子平真诠》成败救应），但全量 −0.6pp、bazi-only −2.8pp、contest8 +1.3pp，都在单轮噪声（±7.5pp）内——**看不出提升，照实记**。
-- 口径与局限（单轮、未投票、题目公开可能污染、两轮所用第三方通道不同）详见 [`eval/baziqa/README.md`](eval/baziqa/README.md)。
+- 局限：单轮、未投票、题目公开存在污染可能。
 
 ### 六爻：LiuyaoQA（234 例）
 
-取 opencode-tianji 整理的《增删卜易》《卜筮正宗》占验卦例 381 则，筛出 234 则可还原卦盘的做 LiuyaoQA（[`eval/liuyaoqa/`](eval/liuyaoqa/README.md)），三题：取用神（Q1）/ 结局（Q2）/ 应期（Q3）。
+取 opencode-tianji 整理的《增删卜易》《卜筮正宗》占验卦例 381 则，筛出 234 则可还原卦盘的做 LiuyaoQA，三题：取用神（Q1）/ 结局（Q2）/ 应期（Q3）。
 
 - **材料包机械分（不调模型）**：取用神 49.1%（107/218）→ 占事所问之人优先 + 疾病改世爻 + 关键词补全后 81.2%（177/218）→ v0.9.5 修准后 85.3%（186/218）→ v0.9.7 补占类（六畜 / 趋避 / 孝服）+ 婢仆归妻财 + 古窖改归求财后 **89.0%**（194/218）；应期候选含金标准 43.2% → 46.2% → 按《增删卜易·应期章》重排后 **77.5%**（前 6 条）/ 84.6%（全量）；吉凶方向一致 51.9% → 52.8%。
-- **端到端选择题（V4.1-Flash，233 例）**：run4 Q1 82.1% / Q2 57.9% / Q3 29.6% / 三题全对 14.2%；v0.9.5 的 run5（通道混杂）Q1 83.5% / Q2 57.9% / Q3 24.9%，干净对照 run6（同提示词全量走同一通道）Q1 83.5% / Q2 55.4% / Q3 27.9% / 三题全对 12.0%。
-- **照实记**：Q2 的 55.4–57.9% 没超过「一律选吉」多数类基线 58.4%；Q3 的 27.9–30.0% 只略高于「一律选 M」27.5%；Q1 的 81.2–83.5% 低于机械分（85.3% → v0.9.7 89.0%），说明模型没完全照材料包选，端到端还没跑 v0.9.7 的材料包。v0.9.5 端到端总分（12.0–13.7%）没抬起来；要再提得换题面或换信息源。详见 [`eval/liuyaoqa/README.md`](eval/liuyaoqa/README.md)。
+- **端到端选择题（V4.1-Flash，233 例）**：run4 Q1 82.1% / Q2 57.9% / Q3 29.6% / 三题全对 14.2%；v0.9.5 重跑 Q1 83.5% / Q2 55.4% / Q3 27.9% / 三题全对 12.0%。
+- **照实记**：Q2 的 55.4–57.9% 没超过「一律选吉」多数类基线 58.4%；Q3 的 27.9–30.0% 只略高于「一律选 M」27.5%；Q1 的 81.2–83.5% 低于机械分（85.3% → v0.9.7 89.0%），说明模型没完全照材料包选。v0.9.5 端到端总分（12.0–13.7%）没抬起来；要再提得换题面或换信息源。
 
 ### 能保证与不能保证
 
 - **排盘可核**：纳甲、六亲、世应、旬空、月建月破、十神、藏干、大运、九宫覆盖率都是确定规则，能逐项对书核对；
-- **起卦可复现**：固定 `seed` 则卦固定，便于测试与对拍；正式占测走系统熵源；
+- **起卦可复现**：固定 `seed` 则卦固定，便于测试与对拍；正式占测走系统随机数；
 - **解卦/风水不承诺准确率**：六爻断卦与风水判断目前没有公开带答案的评测集；能保证的是：盘按规则排、引文有出处、步骤有核对清单、材料包之外不塞东西。
 
 ---
@@ -424,15 +422,7 @@ node test/selfcast.test.mjs
   - `test_fengshui.py`：大游年歌、坐向认卦、L 形合成户型图九宫实测、未给坐向不出宅卦。
 - `test/bazi-tool.test.mjs` / `test/fengshui-tool.test.mjs`：工具契约（参数表、报错、返回结构、提示词）。
 
-开发用脚本：
-
-| 脚本 | 用途 |
-| --- | --- |
-| `tools/make_golden.py` / `tools/make_bazi_golden.py` | 重新生成 `tests/golden/*.json` 指纹 |
-| `tools/diff_paipan.py` / `tools/diff_bazi.py` | 与旧引擎对拍（六爻四组 / 八字 380 盘） |
-| `tools/liuyaoqa_build.py` / `liuyaoqa_gold.py` / `liuyaoqa_material_score.py` / `liuyaoqa_eval.py` / `liuyaoqa_score.py` | 建 LiuyaoQA 题面 / 抽金标准 / 机械分 / 端到端 / 批卷（详见 `eval/liuyaoqa/README.md`） |
-| `tools/baziqa_eval.py` | BaziQA 考试制评测（分批、resume、流式） |
-| `scripts/selfcast.mjs` | 自占开关与卦例账本 |
+对拍、指纹生成与评测脚本在开发仓维护，不随插件发布；`scripts/selfcast.mjs` 是自占开关与卦例账本。
 
 ---
 
@@ -468,7 +458,7 @@ node test/selfcast.test.mjs
 - 八字引擎参考旧项目 mingli 的排盘结果做对拍；`tiaohou.json` 转自其《穷通宝鉴》调候表并加校记。
 - 风水知识库源自 `fengshui-kb`（九宫实测、八宅游年、奇门八门、三档可信度、古籍原文库与作业流程）。
 - 卦辞文本为公有领域《周易》卦爻辞整理；断卦引文出自《增删卜易》（清·野鹤老人撰，李文辉增删）、《黄金策》（题明·刘基）、《周易·系辞上传》，均为公有领域，引文为节录，原文以原书为准。
-- 评测集：BaziQA（MIT；见 `eval/baziqa/README.md`）、LiuyaoQA 数据来自 opencode-tianji 整理的古籍卦例（许可与来源见 `eval/liuyaoqa/`）。
+- 评测集：BaziQA（MIT License）；LiuyaoQA 数据来自 opencode-tianji（0.6.0，MIT）整理的古籍卦例。
 
 **License**：[CC BY 4.0（署名 4.0 国际）](https://creativecommons.org/licenses/by/4.0/)，见 [`LICENSE`](LICENSE)。
 

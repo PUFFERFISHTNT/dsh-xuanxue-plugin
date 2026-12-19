@@ -1,6 +1,6 @@
 // 八字排盘工具（self-contained ESM）。
 // 与 liuyao-tool.mjs 同一套路子：注册全局 `bazi_chart` 工具 + 解盘规范提示词；
-// Python 走本目录 .venv（缺了自动建）；排盘在 xuanxue/bazi，对拍脚本在 tools/diff_bazi.py。
+// Python 走本目录 .venv（缺了自动建）；排盘在 xuanxue/bazi。
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

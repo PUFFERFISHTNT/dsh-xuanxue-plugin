@@ -8,7 +8,7 @@
 · 时间起卦 —— 邵康节法：年支数 + 农历月 + 农历日 取上卦，再加时支数取下卦与动爻。
 
 结果统一成 6/7/8/9（老阴 / 少阳 / 少阴 / 老阳），自下而上。
-正式起卦用系统熵源（SystemRandom）；只有测试和复现才传 seed。
+正式起卦用系统随机（SystemRandom）；只有测试和复现才传 seed。
 """
 import random
 
@@ -22,7 +22,7 @@ PARAM_OF = {9: 3, 8: 2, 7: 1, 6: 4}   # 6/7/8/9 → 1=少阳 2=少阴 3=老阳 4
 
 
 def _rng(seed=None):
-    """正式起卦用系统熵源；只有测试 / 复现才传 seed。"""
+    """正式起卦用系统随机；只有测试 / 复现才传 seed。"""
     if seed is None or seed == '':
         return random.SystemRandom()
     return random.Random(int(seed))
