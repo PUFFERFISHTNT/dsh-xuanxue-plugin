@@ -84,7 +84,9 @@ function cmdSettle(idx, verdict, note) {
   target.judged = verdict === 'hit' ? 'hit' : 'miss'
   if (note) target.note = note
   target.settledAt = new Date().toISOString()
-  const lines = readLog().map((e) => JSON.stringify(e))
+  // 2026-12-19：这里原来写的是 readLog()——重读一遍把刚改的 target 丢了（settle 永远不生效）。
+  // 改回用已经改过的 rows，并去掉 readLog 加的临时字段 _line，别把它写进文件。
+  const lines = rows.map((e) => { const { _line, ...rest } = e; return JSON.stringify(rest) })
   writeFileSync(LOG_FILE, lines.join('\n') + '\n', 'utf8')
   console.log(`已回填 #${i}：${verdict === 'hit' ? '准' : '不准'}${note ? '（' + note + '）' : ''}`)
 }
