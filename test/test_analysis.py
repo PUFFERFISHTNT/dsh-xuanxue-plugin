@@ -281,5 +281,36 @@ class TestEndToEnd(unittest.TestCase):
         self.assertIn('自占', out.get('self_cast_note', ''))
 
 
+class TestScenario(unittest.TestCase):
+    def test_laoye_subject_and_exam_wenshu(self):
+        _, r = cast([1, 1, 1, 3, 1, 1], matter='占姥爷近病')
+        self.assertEqual(r['facts']['yongshen']['liuqin'], '父母')
+        cat, _ = A.pick_category('占岁考等第')
+        self.assertEqual(cat['id'], 'xueye')
+        cat2, _ = A.pick_category('领文书')
+        self.assertEqual(cat2['id'], 'wenshu')
+        self.assertEqual(cat2['primary'], '父母')
+
+    def test_marriage_gender_pick(self):
+        n = Najia(2).compile(params=[1, 1, 1, 1, 1, 1], title='测婚姻', gender='女', guaci=False)
+        r = A.build(n, GUACI, matter='测婚姻', gender='女')
+        self.assertEqual(r['facts']['yongshen']['liuqin'], '官鬼')
+        n2 = Najia(2).compile(params=[1, 1, 1, 1, 1, 1], title='测婚姻', gender='男', guaci=False)
+        r2 = A.build(n2, GUACI, matter='测婚姻', gender='男')
+        self.assertEqual(r2['facts']['yongshen']['liuqin'], '妻财')
+
+    def test_brief_has_scene_sections_and_no_hedging(self):
+        _, r = cast([2, 2, 3, 2, 2, 4], matter='求财')
+        b = r['brief']
+        for k in ('三、原神', '四、场景判断', '五、情景对照', '六、应期候选',
+                  '七、卦爻辞', '八、引文', '九、转述规则'):
+            self.assertIn(k, b)
+        self.assertIsNotNone(r['facts']['yuanji'])
+        for k in ('contrast', 'role_eval', 'scenario_branches'):
+            self.assertIn(k, r['facts']['scene'])
+        for w in ('可能', '大概', '也许', '或许', '倾向', '不一定', '似乎', '大约'):
+            self.assertNotIn(w, b)
+
+
 if __name__ == '__main__':
     unittest.main()
