@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / 'tests' / 'golden' / 'paipan.json'
 
-_spec = importlib.util.spec_from_file_location('make_golden', ROOT / 'tools' / 'make_golden.py')
+_spec = importlib.util.spec_from_file_location('make_golden', ROOT / 'test' / 'helpers' / 'make_golden.py')
 mg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mg)
 

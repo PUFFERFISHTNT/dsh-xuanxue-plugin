@@ -1,5 +1,5 @@
 {
-  "note": "xuanxue.bazi 排盘指纹；由 tools/make_bazi_golden.py 生成",
+  "note": "xuanxue.bazi 排盘指纹；由 test/helpers/make_bazi_golden.py 生成",
   "count": 12,
   "samples": [
     [

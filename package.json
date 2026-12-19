@@ -57,7 +57,6 @@
     "agent-preset/**",
     "lore/**",
     "scripts/**",
-    "tools/**/*.py",
     "xuanxue/**/*.py",
     "xuanxue/**/*.json",
     "xuanxue/**/*.md",

@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 import importlib.util  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location('make_bazi_golden', ROOT / 'tools' / 'make_bazi_golden.py')
+_spec = importlib.util.spec_from_file_location('make_bazi_golden', ROOT / 'test' / 'helpers' / 'make_bazi_golden.py')
 mg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mg)
 
