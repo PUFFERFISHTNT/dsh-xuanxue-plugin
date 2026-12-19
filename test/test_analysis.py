@@ -299,6 +299,25 @@ class TestScenario(unittest.TestCase):
         r2 = A.build(n2, GUACI, matter='测婚姻', gender='男')
         self.assertEqual(r2['facts']['yongshen']['liuqin'], '妻财')
 
+    def test_v3_categories_and_subjects(self):
+        """v3（2026-12-20）补的占类与称谓：防患/六畜/孝服/婢仆/古窖/功名优先。"""
+        for text, cid, primary in (
+            ('占防患(三占)', 'qubi', '子孙'),
+            ('占防流兵', 'qubi', '子孙'),
+            ('占买马往南发卖', 'liuchu', '子孙'),
+            ('占在任平安否(防孝服)', 'xiaofu', '父母'),
+            ('占地下古窖', 'cai', '妻财'),
+            ('占财福(又占功名)', 'gongming', '官鬼'),
+        ):
+            cat, _ = A.pick_category(text)
+            self.assertEqual(cat['id'], cid, text)
+            self.assertEqual(cat['primary'], primary, text)
+        self.assertEqual(A.pick_subject_liuqin('占仆人何日回'), ('妻财', '仆人'))
+        self.assertEqual(A.pick_subject_liuqin('占仆人是否为祸'), ('妻财', '仆人'))
+        # 求财去掉了单字「买/卖」后，买豆仍按豆（求财）命中
+        cat, _ = A.pick_category('占往楚地买豆')
+        self.assertEqual(cat['id'], 'cai')
+
     def test_brief_has_scene_sections_and_no_hedging(self):
         _, r = cast([2, 2, 3, 2, 2, 4], matter='求财')
         b = r['brief']

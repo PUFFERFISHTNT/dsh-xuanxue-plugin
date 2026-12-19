@@ -6,7 +6,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-CC%20BY%204.0-blue.svg">
   <img alt="node" src="https://img.shields.io/badge/node-%3E%3D18-339933.svg">
   <img alt="dsh plugin" src="https://img.shields.io/badge/DSH-plugin-4D6BFE.svg">
-  <img alt="version" src="https://img.shields.io/badge/version-0.9.6-brightgreen.svg">
+  <img alt="version" src="https://img.shields.io/badge/version-0.9.7-brightgreen.svg">
 </p>
 
 把**六爻纳甲筮法**、**八字排盘**、**阳宅风水勘验**三套能力装进同一个 DSH 插件：注册 `liuyao_qigua`、`bazi_chart`、`fengshui_kanyu` 三个全局工具和三套解读提示词（`liuyao:analysis` / `bazi:analysis` / `fengshui:analysis`）。
@@ -383,9 +383,9 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 
 取 opencode-tianji 整理的《增删卜易》《卜筮正宗》占验卦例 381 则，筛出 234 则可还原卦盘的做 LiuyaoQA（[`eval/liuyaoqa/`](eval/liuyaoqa/README.md)），三题：取用神（Q1）/ 结局（Q2）/ 应期（Q3）。
 
-- **材料包机械分（不调模型）**：取用神 49.1%（107/218）→ 占事所问之人优先 + 疾病改世爻 + 关键词补全后 81.2%（177/218）→ v0.9.5 修准后 **85.3%**（186/218）；应期候选含金标准 43.2% → 46.2% → 按《增删卜易·应期章》重排后 **77.5%**（前 6 条）/ 84.6%（全量）；吉凶方向一致 51.9% → 52.8%。
+- **材料包机械分（不调模型）**：取用神 49.1%（107/218）→ 占事所问之人优先 + 疾病改世爻 + 关键词补全后 81.2%（177/218）→ v0.9.5 修准后 85.3%（186/218）→ v0.9.7 补占类（六畜 / 趋避 / 孝服）+ 婢仆归妻财 + 古窖改归求财后 **89.0%**（194/218）；应期候选含金标准 43.2% → 46.2% → 按《增删卜易·应期章》重排后 **77.5%**（前 6 条）/ 84.6%（全量）；吉凶方向一致 51.9% → 52.8%。
 - **端到端选择题（V4.1-Flash，233 例）**：run4 Q1 82.1% / Q2 57.9% / Q3 29.6% / 三题全对 14.2%；v0.9.5 的 run5（通道混杂）Q1 83.5% / Q2 57.9% / Q3 24.9%，干净对照 run6（同提示词全量走同一通道）Q1 83.5% / Q2 55.4% / Q3 27.9% / 三题全对 12.0%。
-- **照实记**：Q2 的 55.4–57.9% 没超过「一律选吉」多数类基线 58.4%；Q3 的 27.9–30.0% 只略高于「一律选 M」27.5%；Q1 的 81.2–83.5% 与机械分 85.3% 持平。v0.9.5 端到端总分（12.0–13.7%）没抬起来；要再提得换题面或换信息源。详见 [`eval/liuyaoqa/README.md`](eval/liuyaoqa/README.md)。
+- **照实记**：Q2 的 55.4–57.9% 没超过「一律选吉」多数类基线 58.4%；Q3 的 27.9–30.0% 只略高于「一律选 M」27.5%；Q1 的 81.2–83.5% 低于机械分（85.3% → v0.9.7 89.0%），说明模型没完全照材料包选，端到端还没跑 v0.9.7 的材料包。v0.9.5 端到端总分（12.0–13.7%）没抬起来；要再提得换题面或换信息源。详见 [`eval/liuyaoqa/README.md`](eval/liuyaoqa/README.md)。
 
 ### 能保证与不能保证
 
@@ -452,11 +452,12 @@ node test/selfcast.test.mjs
 
 ## 版本记录
 
-完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.6**（2026-12-20）：
+完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.7**（2026-12-20）：
 
+- 六爻取用神规则补全（v0.9.7）：新增「六畜 / 趋避防患 / 孝服」三类（各带场景），婢仆归妻财，古窖改归求财，「功名」与「财」同命中时功名优先；机械取用神 85.3% → **89.0%**（194/218）；
 - 仓库公开与打包整理：重写 README、拆分 `CHANGELOG.md`、清理 npm 包内容（不含 `__pycache__`）、补 `.npmignore`；
 - 安装路径统一与验证：`dsh plugin --profile <name> add github:PUFFERFISHTNT/dsh-xuanxue-plugin`（或本地路径 / tarball）+ `node setup.mjs`；
-- 六爻按场景断吉凶与取用神修准（v0.9.5 起）：占类场景 `scene`、原神/忌神/仇神逐爻分析、情景对照、同卦异事对照、文书类占类、婚姻按性别取用神；取用神机械分 85.3%；
+- 六爻按场景断吉凶与取用神修准（v0.9.5 起）：占类场景 `scene`、原神/忌神/仇神逐爻分析、情景对照、同卦异事对照、文书类占类、婚姻按性别取用神；
 - 包名/插件 id/预设统一为 `dsh-xuanxue-plugin` / 玄学综合助手。
 
 ---
