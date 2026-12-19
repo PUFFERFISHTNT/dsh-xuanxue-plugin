@@ -73,7 +73,7 @@ function resolveConfig(config) {
   const level = cfg.prompt === 'none' ? 'none' : (cfg.prompt === 'full' ? 'full' : null)
   return {
     pythonPath: typeof cfg.pythonPath === 'string' && cfg.pythonPath.trim() ? cfg.pythonPath.trim() : '',
-    prompt: level || (cfg.baziPrompt === 'none' ? 'none' : (cfg.baziPrompt === 'full' ? 'full' : 'hint')),
+    prompt: level || (cfg.baziPrompt === 'none' ? 'none' : (cfg.baziPrompt === 'hint' ? 'hint' : 'full')),
   }
 }
 

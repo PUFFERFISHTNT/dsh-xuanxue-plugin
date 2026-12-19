@@ -3,7 +3,7 @@
 **玄学综合插件（六爻 · 八字 · 阳宅风水）for DeepSeek Harness (DSH)**
 
 <p>
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
+  <img alt="license" src="https://img.shields.io/badge/license-CC%20BY%204.0-blue.svg">
   <img alt="node" src="https://img.shields.io/badge/node-%3E%3D18-339933.svg">
   <img alt="dsh plugin" src="https://img.shields.io/badge/DSH-plugin-4D6BFE.svg">
   <img alt="version" src="https://img.shields.io/badge/version-0.9.6-brightgreen.svg">
@@ -54,6 +54,21 @@
 | `brief` | 解卦/解盘/勘验材料包（内部底稿，不要求整段贴给用户） |
 | `self_check` | 核对清单；回答前逐条核对 |
 | `facts_json` | 盘面事实（JSON），便于程序化复核 |
+
+### 提示词注入（Prompt Injection）
+
+插件加载时会通过 `ctx.systemPrompt.section()` 把解读规范注入系统提示词（`config.prompt: full`，默认）：
+
+| 注入名 | order | 内容 |
+| --- | ---: | --- |
+| `liuyao:analysis` | 200 | 六爻解卦完整规范：先贴 `raw_text` → 取用神 → 旺衰逐条 → 原神/忌神/仇神 → 世应 → 动变 → 场景判断 → 情景对照 → 应期 → 核对清单 |
+| `liuyao:selfcast` | 202 | **自占规范**：AI 何时该替自己起卦、不该起、起卦前先写三句、`for_self=true` 的用法、事后 `settle hit/miss` 回填（开关默认开） |
+| `bazi:analysis` | 210 | 八字解盘完整规范：日主月令 → 旺衰比例 → 格局成败 → 喜用神与调候分列 → 十神刑冲 → 大运流年 → 星宫取用 |
+| `fengshui:analysis` | 220 | 阳宅勘验规范：三档可信度 / 门派并列 / 几何实测 / 四条待现场复核 |
+
+- `prompt: hint` 时改注 `liuyao:capability`（201）/ `bazi:capability`（211）/ `fengshui:capability`（221）三句能力提示（不主动提能力，用户明说才调）；
+- `prompt: none` 时只注册工具、不注入提示词；
+- 自占规范默认注入（`state/selfcast.json` 缺省视为开）；显式 `node scripts/selfcast.mjs off` 后不再注入。
 
 ---
 
@@ -159,14 +174,14 @@ v0.9.0 起包名、插件 id、预设名统一为 `dsh-xuanxue-plugin` / `玄学
 - id: dsh-xuanxue-plugin
   name: dsh-xuanxue-plugin
   config:
-    prompt: hint        # hint（默认，一句话能力提示）/ full（完整解读规范）/ none
+    prompt: full        # full（默认，三套完整解读规范 + 自占规范）/ hint（一句话能力提示）/ none
     preset: false       # 设为 false 时不自动部署「玄学综合助手」预设
     pythonPath: /usr/bin/python3   # 可选：指定已装好依赖的 Python 解释器
 ```
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
-| `prompt` | `hint` | `hint`：注册三套提示词 + 一句话能力提示（全局工具模式）；`full`：在预设里挂完整解读规范；`none`：不注册提示词 |
+| `prompt` | `full` | `full`：注入三套完整解读规范（`liuyao:analysis` / `liuyao:selfcast` / `bazi:analysis` / `fengshui:analysis`，约 2600 tokens）；`hint`：只注入一句能力提示（省 token）；`none`：不注入提示词 |
 | `preset` | `true` | 是否在加载时自动部署 agent 预设（幂等）。设为 `false` 可阻止下次加载再写回预设行 |
 | `pythonPath` | 空 | 空：自动用插件目录 `.venv`（缺失则自动创建）；非空：直接用指定解释器 |
 
@@ -338,6 +353,7 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 ```
 
 - 状态与记录落在 `state/selfcast.json` 与 `state/selfcast-log.jsonl`（已 gitignore，不进仓库）。
+- **默认开**：没有 `state/selfcast.json` 时按开处理（每日上限 3），`liuyao:selfcast` 规范随插件注入，AI 自己学会何时起卦；`node scripts/selfcast.mjs off` 才关闭。
 - 规矩写进了提示词：起卦前先写三句——**问句 / 为什么是现在 / 怎么验证**；解完补一句「我可能错在哪」；事后回填，不删记录。
 - 回填看的是「卦象预测和实际是否一致」，不是「想做的事成没成」；记 `hit` / `miss` 时把口径写清楚。
 - 目前 `selfcast-log.jsonl` 只记自占卦（问句、卦名、动爻、用神、旺衰分、回填状态）；面向所有人的卦例封存与古籍卦例回测尚未接进仓库。
@@ -453,6 +469,6 @@ node test/selfcast.test.mjs
 - 卦辞文本为公有领域《周易》卦爻辞整理；断卦引文出自《增删卜易》（清·野鹤老人撰，李文辉增删）、《黄金策》（题明·刘基）、《周易·系辞上传》，均为公有领域，引文为节录，原文以原书为准。
 - 评测集：BaziQA（MIT；见 `eval/baziqa/README.md`）、LiuyaoQA 数据来自 opencode-tianji 整理的古籍卦例（许可与来源见 `eval/liuyaoqa/`）。
 
-**License**：MIT，见 [`LICENSE`](LICENSE)。
+**License**：[CC BY 4.0（署名 4.0 国际）](https://creativecommons.org/licenses/by/4.0/)，见 [`LICENSE`](LICENSE)。
 
 **免责声明**：本项目仅供学习与传统文化研究使用；命理与风水解读不代表任何事实判断，不构成医疗、法律、投资或其他决策依据。

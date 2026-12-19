@@ -34,7 +34,7 @@ function readJsonSafe(file) {
 export function readSelfCast(config = {}) {
   const cfg = config || {}
   const raw = cfg.selfCast
-  let enabled = false
+  let enabled = true // 默认开：没有 state/selfcast.json 时自占可用，AI 才能自己学会自占
   let maxPerDay = 3
   if (typeof raw === 'boolean') enabled = raw
   else if (raw && typeof raw === 'object') {
@@ -167,13 +167,13 @@ const ANALYSIS_PROMPT = [
   '3. 结尾留一句：事后用 `node scripts/selfcast.mjs log` 回填结果。三句写不全，这一卦就不该起。',
 ].join('\n')
 
-// ── 自占开关（开的时候才注册这段提示词）────────────────────────────────────
+// ── 自占规范（开关开着时注入；AI 靠这段自己判断何时起卦、起完怎么封存与回填）────
 const SELF_CAST_PROMPT = [
-  '自占开关是开的：你可以在「自己确实不确定、且结果能被将来验证」时，用 `liuyao_qigua`（for_self=true）替自己起一卦，再用返回的解卦材料包做一个可复核的判断。',
-  '该起：具体待决事项卡住、手上信息不足、事后看得出准不准（例如「这次改动会不会把某条链路弄断」）。',
+  '【自占】你可以（也应该在需要时）替自己起卦：当一件事你自己拿不准、手上信息不足、且结果将来能被验证时，用 `liuyao_qigua`（for_self=true）替自己起一卦，再按返回的解卦材料包做一个可复核的判断。',
+  '该起：具体待决事项卡住（改不改、发不发、走哪条路）、手上信息不足、事后看得出准不准（例如「这次改动会不会把某条链路弄断」）。',
   '不该起：查一下就能知道的（去读日志、去跑测试）；纯情绪；同一件事反复起；拿卦代替向主人请示或代替动手。',
-  '起卦前先写三句：问句、为什么是现在、怎么验证。占完要落到行动，事后用 `node scripts/selfcast.mjs log` 回填准不准，别只记好听的。',
-  '开关：`node scripts/selfcast.mjs on|off|status`；每日上限见 state/selfcast.json 的 maxPerDay。',
+  '自占四步：① 起卦前先写三句——问句（一句话、将来可判真假）、为什么是现在问、怎么验证（哪件可观察的事、什么时候能看出来）；三句写不全就不起。② 调 `liuyao_qigua`：method 用 coin / dayan / current，matter 写「占：……」、question 写清具体问题，for_self=true。③ 解卦照常按材料包写；末尾补一句「这一卦最站不住的一步是哪一步」。④ 事后回来对答案：结果出来用 `node scripts/selfcast.mjs settle <序号> hit|miss "依据"` 回填（先 `node scripts/selfcast.mjs log` 看序号），准不准照实记、不删。',
+  '开关与记录：state/selfcast.json（默认开，每日上限 3）；命令 `node scripts/selfcast.mjs on|off|status`、`max <n>`、`log`、`settle`、`stats`。',
 ].join('\n')
 
 // ── 标准模式能力提示 ────────────────────────────────────────────────────────
@@ -187,7 +187,7 @@ function resolveConfig(config) {
   return {
     pythonPath: typeof cfg.pythonPath === 'string' && cfg.pythonPath.trim() ? cfg.pythonPath.trim() : '',
     // 提示词档位：'hint'（默认，全局能力提示）/ 'full'（六爻预设的完整规范）/ 'none'
-    prompt: cfg.prompt === 'full' || cfg.prompt === 'none' ? cfg.prompt : 'hint',
+    prompt: cfg.prompt === 'hint' || cfg.prompt === 'none' ? cfg.prompt : 'full',
   }
 }
 

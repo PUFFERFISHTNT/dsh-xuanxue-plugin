@@ -2,11 +2,13 @@
 
 本文件记录 dsh-xuanxue-plugin 的版本变化。日期为北京时间。
 
-## v0.9.6（2026-12-20）仓库公开与打包整理
+## v0.9.6（2026-12-20）仓库公开、打包整理与提示词注入默认开
 
-- 重写 README（目录、功能概览、三种安装方式、配置项、工具参考、引擎与知识库、评测、开发与测试、故障排查、致谢与许可）；版本记录拆到 `CHANGELOG.md`。
+- **许可协议改为 CC BY 4.0（署名 4.0 国际）**：`LICENSE` 换为 CC BY 4.0 全文，`package.json` 的 `license` 改 `CC-BY-4.0`，README 徽章与许可段落同步。
+- **提示词注入默认开**：`cordis.patch.yml` 与三套工具的 `resolveConfig` 默认 `prompt: full`（未配置时注入三套完整解读规范）；`liuyao:selfcast` 自占规范改为**默认注入**（`state/selfcast.json` 缺省视为开）并重写为「自占四步」（先写三句 → `for_self=true` 起卦 → 解卦补「最站不住的一步」→ `settle hit|miss` 回填），让 AI 自己学会自占。
+- 重写 README（目录、功能概览、提示词注入表、三种安装方式、配置项、工具参考、引擎与知识库、评测、开发与测试、故障排查、致谢与许可）；版本记录拆到 `CHANGELOG.md`。
 - 打包：`package.json` 的 `files` 改为显式白名单（排除 `__pycache__` / `*.pyc`），新增 `.npmignore`；补 `bugs` 字段，去掉 `private`。
-- 安装验证：`dsh plugin --profile <name> add <tarball|github:...>` 可安装，装完自动进入 `dsh.profile.bundles` 并在 `--dump-config` 中挂载 `- id: dsh-xuanxue-plugin`；插件加载后注册 `liuyao_qigua` / `bazi_chart` / `fengshui_kanyu` 三工具与 `liuyao:analysis` / `bazi:analysis` / `fengshui:analysis` 三套提示词，首次加载自动建 `.venv`。
+- 安装验证：`dsh plugin --profile <name> add <tarball|github:...>` 可安装，装完自动进入 `dsh.profile.bundles` 并在 `--dump-config` 中挂载 `- id: dsh-xuanxue-plugin`；插件加载后注册 `liuyao_qigua` / `bazi_chart` / `fengshui_kanyu` 三工具与 `liuyao:analysis` / `liuyao:selfcast` / `bazi:analysis` / `fengshui:analysis` 四段提示词，首次加载自动建 `.venv`。
 - 清理文档里的个人路径与评测通道名（统一为通用占位 / 通道 A–D）。
 
 ## v0.9.5（2026-12-19）六爻按场景断 + 取用神再修准 + 统一提示词

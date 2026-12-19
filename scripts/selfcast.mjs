@@ -46,7 +46,7 @@ function todayCount() {
 
 function cmdStatus() {
   const st = readState()
-  const enabled = st.enabled === true
+  const enabled = st.enabled !== false // 默认开：没有 state/selfcast.json 时视为开
   const max = Number.isInteger(st.maxPerDay) ? st.maxPerDay : 3
   console.log(`自占开关：${enabled ? '开' : '关'}`)
   console.log(`每日上限：${max < 0 ? '不限' : max}　今日已占：${todayCount()}`)
