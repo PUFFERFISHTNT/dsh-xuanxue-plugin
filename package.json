@@ -1,6 +1,6 @@
 {
   "name": "dsh-xuanxue-plugin",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "DeepSeek Harness 玄学综合插件（六爻 + 八字 + 风水）：自包含 Python 环境，注册 liuyao_qigua / bazi_chart / fengshui_kanyu 三个工具 + 解卦/解盘/勘验材料包 + 提示词规范。",
   "keywords": [
     "deepseek",
@@ -77,6 +77,6 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs && node test/bazi-tool.test.mjs && node test/fengshui-tool.test.mjs && node test/selfcast.test.mjs"
+    "test": "node test/preset-block.test.mjs && node test/qigua.test.mjs && node test/bazi-tool.test.mjs && node test/fengshui-tool.test.mjs && node test/selfcast.test.mjs && node test/time-method.test.mjs"
   }
 }

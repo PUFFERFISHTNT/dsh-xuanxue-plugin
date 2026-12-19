@@ -6,7 +6,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-CC%20BY%204.0-blue.svg">
   <img alt="node" src="https://img.shields.io/badge/node-%3E%3D18-339933.svg">
   <img alt="dsh plugin" src="https://img.shields.io/badge/DSH-plugin-4D6BFE.svg">
-  <img alt="version" src="https://img.shields.io/badge/version-0.9.7-brightgreen.svg">
+  <img alt="version" src="https://img.shields.io/badge/version-0.9.8-brightgreen.svg">
 </p>
 
 把**六爻纳甲筮法**、**八字排盘**、**阳宅风水勘验**三套能力装进同一个 DSH 插件：注册 `liuyao_qigua`、`bazi_chart`、`fengshui_kanyu` 三个全局工具和三套解读提示词（`liuyao:analysis` / `bazi:analysis` / `fengshui:analysis`）。
@@ -353,6 +353,7 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 - 状态与记录落在 `state/selfcast.json` 与 `state/selfcast-log.jsonl`（已 gitignore，不进仓库）。
 - **默认开**：没有 `state/selfcast.json` 时按开处理（每日上限 3），`liuyao:selfcast` 规范随插件注入，AI 自己学会何时起卦；`node scripts/selfcast.mjs off` 才关闭。
 - 规矩写进了提示词：起卦前先写三句——**问句 / 为什么是现在 / 怎么验证**；解完补一句「我可能错在哪」；事后回填，不删记录。
+- **起卦时间**：自占优先 `method=current`（以**起念那一刻**的时间起卦：年支 + 农历月日 + 时支）；同一个时辰里已经起过一卦（同一时辰排盘相同）才换 `coin`。工具侧会拦下同一时辰重复的 `current`，账本每条记下 `method`。
 - 回填看的是「卦象预测和实际是否一致」，不是「想做的事成没成」；记 `hit` / `miss` 时把口径写清楚。
 - 目前 `selfcast-log.jsonl` 只记自占卦（问句、卦名、动爻、用神、旺衰分、回填状态）；面向所有人的卦例封存与古籍卦例回测尚未接进仓库。
 

@@ -2,6 +2,12 @@
 
 本文件记录 dsh-xuanxue-plugin 的版本变化。日期为北京时间。
 
+## v0.9.8（2026-12-20）自占优先时间起卦（current）
+
+- `liuyao:selfcast` 自占规范与 `liuyao_qigua` 工具说明改口径：自占优先 `method=current`（以起念那一刻的时间起卦：年支 + 农历月日 + 时支）；同一个时辰里已经起过一卦（同一时辰排盘相同）才换 `coin`。
+- 工具侧加闸：自占 `current` 若同一时辰（子时 23:00–00:59 起算、同一天同一时支）已经用 `current` 起过，报错提示改用 `coin`；`selfcast-log.jsonl` 每条加记 `method`，`selfcast.mjs log` 一并显示。
+- 新增 `test/time-method.test.mjs`（4 条），`npm test` 纳入。
+
 ## v0.9.7（2026-12-20）六爻取用神规则补全（占类 + 婢仆 + 古窖 + 功名优先）
 
 - `lore/yongshen.json`（v3）补 3 个占类，各带 `scene`（焦点 / 六亲角色 / 有利不利 / 情景分支 / 五档断语 / 应期提示）：

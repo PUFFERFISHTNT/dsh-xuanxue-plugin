@@ -66,7 +66,7 @@ function cmdLog(n = 10) {
     const idx = rows.length - tail.length + i + 1
     const dong = Array.isArray(e.dong) && e.dong.length ? `动${e.dong.join('、')}` : '安静'
     const mark = e.judged === 'hit' ? '✔准' : e.judged === 'miss' ? '✘不准' : '—未回填'
-    console.log(`#${idx} ${e.ts || ''}　${mark}`)
+    console.log(`#${idx} ${e.ts || ''}　${mark}${e.method ? '　' + e.method : ''}`)
     console.log(`   问：${e.question || e.matter || ''}`)
     console.log(`   卦：${e.ben || ''}${e.bian ? ' 之 ' + e.bian : ''}　${dong}　用神 ${e.yongshen || '—'}　${e.level || ''}${typeof e.score === 'number' ? `（${e.score > 0 ? '+' : ''}${e.score}）` : ''}`)
     if (e.note) console.log(`   注：${e.note}`)

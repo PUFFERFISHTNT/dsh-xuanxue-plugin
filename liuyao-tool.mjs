@@ -51,13 +51,39 @@ function localDay(d = new Date()) {
   return d.toLocaleDateString('sv-SE') // YYYY-MM-DD，本地时区
 }
 
-function selfCastCountToday() {
+/** 读自占账本（每行一条 JSON）；文件不在/坏了返回空数组。 */
+function readSelfCastLog() {
   try {
-    const today = localDay()
     return readFileSync(SELFCAST_LOG, 'utf8').split('\n').filter(Boolean)
       .map((l) => { try { return JSON.parse(l) } catch { return null } })
-      .filter((x) => x && (x.day === today || (typeof x.ts === 'string' && x.ts.slice(0, 10) === today))).length
-  } catch { return 0 }
+      .filter(Boolean)
+  } catch { return [] }
+}
+
+function selfCastCountToday() {
+  const today = localDay()
+  return readSelfCastLog()
+    .filter((x) => x.day === today || (typeof x.ts === 'string' && x.ts.slice(0, 10) === today)).length
+}
+
+/** 时支序号：子=0、丑=1……亥=11（23:00–00:59 为子时）。 */
+export function shichenIndex(hour) {
+  return Math.floor(((Number(hour) + 1) % 24) / 2)
+}
+
+function shichenKey(d) {
+  return `${localDay(d)}#${shichenIndex(d.getHours())}`
+}
+
+/** 同一时辰里已经用 current 起过的自占（同一个时辰时间起卦排盘一样）；没有返回 null。 */
+export function sameShichenSelfCast(now = new Date(), rows = null) {
+  const key = shichenKey(now)
+  for (const r of (rows || readSelfCastLog())) {
+    if (!r || r.method !== 'current') continue
+    const t = r.ts ? new Date(String(r.ts).replace(' ', 'T')) : null
+    if (t && !Number.isNaN(t.getTime()) && shichenKey(t) === key) return r
+  }
+  return null
 }
 
 function appendSelfCastLog(entry) {
@@ -104,7 +130,7 @@ const TOOL_DESCRIPTION = [
   '吉凶按所占的场景断：同一个卦、同一个六亲，占不同的事吉凶不同（官鬼在功名为官星、旺则吉；在疾病为病星、旺则凶；在求财为耗财、旺则损）。材料包「四、场景判断」给本占类的角色与断语，「五、情景对照」列未知前提分支，逐条对卦写清。断语要明确，不用「可能/大概/也许/或许/倾向/不一定/似乎/大约」这类不确定词；条件不同的用「若是…则…」分开写。',
   '',
   '起卦方式 method：',
-  '1. current —— 时间起卦（邵康节法）：用户要「现在/当前」或未给时间时使用；同一时辰内排盘相同。',
+  '1. current —— 时间起卦（邵康节法）：用户要「现在/当前」或未给时间时使用；同一时辰内排盘相同。自占（for_self=true）优先用它（起念那一刻），同一时辰已经起过再换 coin。',
   '2. datetime —— 指定时间起卦：需 year/month/day，hour/minute 可选。',
   '3. manual —— 指定卦象：yao_list 为长度 6、自下而上的整数数组（1=少阳 2=少阴 3=老阳(动) 4=老阴(动)）。',
   '4. dayan —— 大衍筮法（《系辞上传》十八变，随机）。',
@@ -172,7 +198,7 @@ const SELF_CAST_PROMPT = [
   '【自占】你可以（也应该在需要时）替自己起卦：当一件事你自己拿不准、手上信息不足、且结果将来能被验证时，用 `liuyao_qigua`（for_self=true）替自己起一卦，再按返回的解卦材料包做一个可复核的判断。',
   '该起：具体待决事项卡住（改不改、发不发、走哪条路）、手上信息不足、事后看得出准不准（例如「这次改动会不会把某条链路弄断」）。',
   '不该起：查一下就能知道的（去读日志、去跑测试）；纯情绪；同一件事反复起；拿卦代替向用户请示或代替动手。',
-  '自占四步：① 起卦前先写三句——问句（一句话、将来可判真假）、为什么是现在问、怎么验证（哪件可观察的事、什么时候能看出来）；三句写不全就不起。② 调 `liuyao_qigua`：method 用 coin / dayan / current，matter 写「占：……」、question 写清具体问题，for_self=true。③ 解卦照常按材料包写；末尾补一句「这一卦最站不住的一步是哪一步」。④ 事后回来对答案：结果出来用 `node scripts/selfcast.mjs settle <序号> hit|miss "依据"` 回填（先 `node scripts/selfcast.mjs log` 看序号），准不准照实记、不删。',
+  '自占四步：① 起卦前先写三句——问句（一句话、将来可判真假）、为什么是现在问、怎么验证（哪件可观察的事、什么时候能看出来）；三句写不全就不起。② 调 `liuyao_qigua`：自占优先用 `method=current`（以起念那一刻的时间起卦：年支+农历月日+时支）；同一个时辰里已经起过一卦（同一时辰排盘相同，工具会拦）才换 `coin`；matter 写「占：……」、question 写清具体问题，for_self=true。③ 解卦照常按材料包写；末尾补一句「这一卦最站不住的一步是哪一步」。④ 事后回来对答案：结果出来用 `node scripts/selfcast.mjs settle <序号> hit|miss "依据"` 回填（先 `node scripts/selfcast.mjs log` 看序号），准不准照实记、不删。',
   '开关与记录：state/selfcast.json（默认开，每日上限 3）；命令 `node scripts/selfcast.mjs on|off|status`、`max <n>`、`log`、`settle`、`stats`。',
 ].join('\n')
 
@@ -367,6 +393,12 @@ export function buildTool(config) {
         if (sc.maxPerDay >= 0 && used >= sc.maxPerDay) {
           throw new Error(`今天自占已达上限（${used}/${sc.maxPerDay}）。调上限：node scripts/selfcast.mjs max 5；或者明天再说。`)
         }
+        if (args.method === 'current') {
+          const prev = sameShichenSelfCast(new Date())
+          if (prev) {
+            throw new Error(`同一时辰已经用时间起过一卦（${prev.ts || ''}「${String(prev.question || prev.matter || '').slice(0, 30)}」）——同一个时辰时间起卦排盘相同，自占请改用 method=coin（换一个时辰再起也可以用 current）。`)
+          }
+        }
       }
       const request = { method: args.method }
       if (args.matter) request.matter = String(args.matter)
@@ -390,6 +422,7 @@ export function buildTool(config) {
         appendSelfCastLog({
           ts: new Date().toLocaleString('sv-SE'),
           day: localDay(),
+          method: args.method,
           question: String(args.question || args.matter || ''),
           matter: String(args.matter || ''),
           ben: (f.ben && f.ben.name) || '',
