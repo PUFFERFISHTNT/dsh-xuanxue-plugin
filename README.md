@@ -6,7 +6,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-CC%20BY%204.0-blue.svg">
   <img alt="node" src="https://img.shields.io/badge/node-%3E%3D18-339933.svg">
   <img alt="dsh plugin" src="https://img.shields.io/badge/DSH-plugin-4D6BFE.svg">
-  <img alt="version" src="https://img.shields.io/badge/version-0.9.9-brightgreen.svg">
+  <img alt="version" src="https://img.shields.io/badge/version-0.9.10-brightgreen.svg">
 </p>
 
 把**六爻纳甲筮法**、**八字排盘**、**阳宅风水勘验**三套能力装进同一个 DSH 插件：注册 `liuyao_qigua`、`bazi_chart`、`fengshui_kanyu` 三个全局工具和三套解读提示词（`liuyao:analysis` / `bazi:analysis` / `fengshui:analysis`）。
@@ -82,7 +82,7 @@ dsh plugin --profile web add github:PUFFERFISHTNT/dsh-xuanxue-plugin
 
 # 或从本地路径/打包文件安装
 dsh plugin --profile web add /path/to/dsh-xuanxue-plugin
-dsh plugin --profile web add ./dsh-xuanxue-plugin-0.9.9.tgz
+dsh plugin --profile web add ./dsh-xuanxue-plugin-0.9.10.tgz
 ```
 
 装完**重启 DSH**（`dsh web` 或重启 DSH Desktop）。重启后：
@@ -382,7 +382,7 @@ node scripts/selfcast.mjs stats       # 只统计回填过的（样本小别当�
 
 取 opencode-tianji 整理的《增删卜易》《卜筮正宗》占验卦例 381 则，筛出 234 则可还原卦盘的做 LiuyaoQA，三题：取用神（Q1）/ 结局（Q2）/ 应期（Q3）。
 
-- **材料包机械分（不调模型）**：取用神 49.1%（107/218）→ 占事所问之人优先 + 疾病改世爻 + 关键词补全后 81.2%（177/218）→ v0.9.5 修准后 85.3%（186/218）→ v0.9.7 补占类（六畜 / 趋避 / 孝服）+ 婢仆归妻财 + 古窖改归求财后 **89.0%**（194/218）；应期候选含金标准 43.2% → 46.2% → 按《增删卜易·应期章》重排后 77.5%（前 6 条）/ 84.6%（全量，旧口径）→ v0.9.9 补「变爻逢合」（排最末）后 **76.9%**（前 6 条，不变）/ **84.0%**（全量，+0.6pp；现金标 169 例）；吉凶方向一致 51.9% → 52.8%。
+- **材料包机械分（不调模型）**：取用神 49.1%（107/218）→ 占事所问之人优先 + 疾病改世爻 + 关键词补全后 81.2%（177/218）→ v0.9.5 修准后 85.3%（186/218）→ v0.9.7 补占类（六畜 / 趋避 / 孝服）+ 婢仆归妻财 + 古窖改归求财后 **89.0%**（194/218）→ v0.9.10 单字称谓加语境闸（房子 / 车子 / 铺子…的词尾「子」不再算所问之人）后 88.5%（193/218，−1 例为原先靠「麦子」巧合命中的）；应期候选含金标准 43.2% → 46.2% → 按《增删卜易·应期章》重排后 77.5%（前 6 条）/ 84.6%（全量，旧口径）→ v0.9.9 补「变爻逢合」（排最末）后 **76.9%**（前 6 条，不变）/ **84.0%**（全量，+0.6pp；现金标 169 例）→ v0.9.10 为 76.3%（129/169）/ 83.4%（141/169）；吉凶方向一致 51.9% → 52.8% → v0.9.10 为 51.9%。
 - **端到端选择题（V4.1-Flash，233 例）**：run4 Q1 82.1% / Q2 57.9% / Q3 29.6% / 三题全对 14.2%；v0.9.5 重跑 Q1 83.5% / Q2 55.4% / Q3 27.9% / 三题全对 12.0%。
 - **照实记**：Q2 的 55.4–57.9% 没超过「一律选吉」多数类基线 58.4%；Q3 的 27.9–30.0% 只略高于「一律选 M」27.5%；Q1 的 81.2–83.5% 低于机械分（85.3% → v0.9.7 89.0%），说明模型没完全照材料包选。v0.9.5 端到端总分（12.0–13.7%）没抬起来；要再提得换题面或换信息源。
 
@@ -412,7 +412,7 @@ node test/selfcast.test.mjs
 node test/time-method.test.mjs
 ```
 
-当前基线：**88 条 Python 单测** + 6 个 Node 测试文件（preset-block 7 / qigua 契约 / bazi-tool 4/4 / fengshui-tool 3/3 / selfcast 5/5 / time-method 4/4）。
+当前基线：**89 条 Python 单测** + 6 个 Node 测试文件（preset-block 7 / qigua 契约 / bazi-tool 4/4 / fengshui-tool 3/3 / selfcast 5/5 / time-method 4/4）。
 
 - `test/preset-block.test.mjs`：官方预设块 YAML 结构回归（三工具行、单行 prefix、幂等部署）。
 - `test/qigua.test.mjs`：用插件 `.venv` 调起 Python 测试套件（没装环境时跳过并提示）。
@@ -444,8 +444,9 @@ node test/time-method.test.mjs
 
 ## 版本记录
 
-完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.9**（2026-12-20）：
+完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.10**（2026-12-20）：
 
+- 单字称谓加语境闸（v0.9.10）：单字称谓（子 / 女 / 父 / 母 / 兄 / 弟 / 妻 / 夫 / 祖 / 孙 / 仆…）只在「占子 / 问子 / 妻母 / 有子」这类语境才算所问之人（`subjects.single_prev_chars`），「房子 / 车子 / 铺子 / 牌子 / 位子 / 麦子」这类词尾不再触发（+1 条单测，89 条全过）；
 - 应期候选补「变爻逢合」（v0.9.9）：变爻除临值外再补「与变爻相合之日」（排最末，不挤前 6 条）；应期全量 83.4% → **84.0%**（+1 条单测，88 条全过）；
 - 自占优先时间起卦（v0.9.8）：自占优先 `method=current`（以起念那一刻的时间起卦），同一时辰已起过一卦才换 `coin`；工具侧拦同一时辰重复的 `current`，账本每条记下 `method`；
 - 六爻取用神规则补全（v0.9.7）：新增「六畜 / 趋避防患 / 孝服」三类（各带场景），婢仆归妻财，古窖改归求财，「功名」与「财」同命中时功名优先；机械取用神 85.3% → **89.0%**（194/218）；

@@ -329,6 +329,25 @@ class TestScenario(unittest.TestCase):
         cat, _ = A.pick_category('占往楚地买豆')
         self.assertEqual(cat['id'], 'cai')
 
+    def test_single_char_subject_not_suffix(self):
+        """单字称谓不认「房子/车子/铺子/牌子/位子/麦子」这类词尾（2026-12-20 修）。"""
+        for text in ('占：成都的房子能不能拿下来（买房/拿下房源）',
+                     '房子能不能拿下来', '车子能不能过', '铺子租得出去吗',
+                     '牌子批下来没有', '位子争不争得到', '麦子能不能收'):
+            self.assertEqual(A.pick_subject_liuqin(text), (None, None), text)
+        # 「占X病 / 妻母 / 有子」这类语境仍认
+        self.assertEqual(A.pick_subject_liuqin('占子病'), ('子孙', '子'))
+        self.assertEqual(A.pick_subject_liuqin('占父病吃人参可否'), ('父母', '父'))
+        self.assertEqual(A.pick_subject_liuqin('占妻母病'), ('父母', '母'))
+        self.assertEqual(A.pick_subject_liuqin('因妾多占何命有子'), ('子孙', '子'))
+        self.assertEqual(A.pick_subject_liuqin('父为女择婿'), ('子孙', '女'))
+        # 双字称谓不受影响
+        self.assertEqual(A.pick_subject_liuqin('占儿子病'), ('子孙', '儿子'))
+        # 房子问的是房产 → 走占类（父母），不取子孙
+        n, r = cast([2, 2, 2, 2, 2, 2],
+                    matter='占：成都的房子能不能拿下来（买房/拿下房源）')
+        self.assertEqual(r['facts']['yongshen']['liuqin'], '父母')
+
     def test_brief_has_scene_sections_and_no_hedging(self):
         _, r = cast([2, 2, 3, 2, 2, 4], matter='求财')
         b = r['brief']

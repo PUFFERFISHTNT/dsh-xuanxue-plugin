@@ -267,12 +267,16 @@ def pick_subject_liuqin(text):
     《增删卜易·用神章第八》：占父母即以父母爻为用神，占兄弟即以兄弟爻为用神。
     规则：扫 subjects.words 里的称谓，取「最后出现的那个」——「弟占兄病」问的是兄，
     「母占子何日脱厄」问的是子；命中 subjects.self_words（如「梦」走世爻）。
+    单字称谓（子/女/父/母/兄/弟/妻/夫/祖/孙/仆…）只在「占子/问子/妻母/有子」这类
+    语境才算：字在开头，或前一字属于 subjects.single_prev_chars；「房子/车子/铺子/
+    牌子/位子/麦子」这类词尾不算（2026-12-20 修：成都的房子曾是「子」→ 子孙）。
     没有命中返回 (None, None)，回落到占类。
     """
     conf = _load_json(LORE_DIR / 'yongshen.json', {}).get('subjects') or {}
     for w in conf.get('self_words') or []:
         if w and w in text:
             return '世爻', w
+    prev_ok = set(conf.get('single_prev_chars') or '')
     words = conf.get('words') or {}
     best = None  # (end, len, qin, word)
     for qin, ws in words.items():
@@ -281,9 +285,10 @@ def pick_subject_liuqin(text):
                 continue
             i = text.find(w)
             while i >= 0:
-                key = (i + len(w), len(w))
-                if best is None or key > (best[0], best[1]):
-                    best = (key[0], key[1], qin, w)
+                if len(w) > 1 or i == 0 or text[i - 1] in prev_ok:
+                    key = (i + len(w), len(w))
+                    if best is None or key > (best[0], best[1]):
+                        best = (key[0], key[1], qin, w)
                 i = text.find(w, i + 1)
     if best is None:
         return None, None
