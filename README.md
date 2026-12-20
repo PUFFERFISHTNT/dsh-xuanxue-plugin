@@ -82,7 +82,7 @@ dsh plugin --profile web add github:PUFFERFISHTNT/dsh-xuanxue-plugin
 
 # 或从本地路径/打包文件安装
 dsh plugin --profile web add /path/to/dsh-xuanxue-plugin
-dsh plugin --profile web add ./dsh-xuanxue-plugin-0.9.5.tgz
+dsh plugin --profile web add ./dsh-xuanxue-plugin-0.9.9.tgz
 ```
 
 装完**重启 DSH**（`dsh web` 或重启 DSH Desktop）。重启后：
@@ -409,9 +409,10 @@ node test/qigua.test.mjs
 node test/bazi-tool.test.mjs
 node test/fengshui-tool.test.mjs
 node test/selfcast.test.mjs
+node test/time-method.test.mjs
 ```
 
-当前基线：**86 条 Python 单测** + 5 个 Node 测试文件（preset-block 7 / qigua 契约 / bazi-tool 4/4 / fengshui-tool 3/3 / selfcast 5/5）。
+当前基线：**88 条 Python 单测** + 6 个 Node 测试文件（preset-block 7 / qigua 契约 / bazi-tool 4/4 / fengshui-tool 3/3 / selfcast 5/5 / time-method 4/4）。
 
 - `test/preset-block.test.mjs`：官方预设块 YAML 结构回归（三工具行、单行 prefix、幂等部署）。
 - `test/qigua.test.mjs`：用插件 `.venv` 调起 Python 测试套件（没装环境时跳过并提示）。
@@ -443,8 +444,10 @@ node test/selfcast.test.mjs
 
 ## 版本记录
 
-完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.7**（2026-12-20）：
+完整版本变化见 [`CHANGELOG.md`](CHANGELOG.md)。当前版本 **v0.9.9**（2026-12-20）：
 
+- 应期候选补「变爻逢合」（v0.9.9）：变爻除临值外再补「与变爻相合之日」（排最末，不挤前 6 条）；应期全量 83.4% → **84.0%**（+1 条单测，88 条全过）；
+- 自占优先时间起卦（v0.9.8）：自占优先 `method=current`（以起念那一刻的时间起卦），同一时辰已起过一卦才换 `coin`；工具侧拦同一时辰重复的 `current`，账本每条记下 `method`；
 - 六爻取用神规则补全（v0.9.7）：新增「六畜 / 趋避防患 / 孝服」三类（各带场景），婢仆归妻财，古窖改归求财，「功名」与「财」同命中时功名优先；机械取用神 85.3% → **89.0%**（194/218）；
 - 仓库公开与打包整理：重写 README、拆分 `CHANGELOG.md`、清理 npm 包内容（不含 `__pycache__`）、补 `.npmignore`；
 - 安装路径统一与验证：`dsh plugin --profile <name> add github:PUFFERFISHTNT/dsh-xuanxue-plugin`（或本地路径 / tarball）+ `node setup.mjs`；
